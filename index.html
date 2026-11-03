@@ -3,353 +3,617 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>The Ramy - Planning</title>
+<title>The Army - Squad Planning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --bg: #0d1117;
-    --surface: #161c27;
-    --surface2: #1e2634;
-    --line: #2a3444;
-    --text: #eef1f6;
-    --muted: #8b93a7;
-    --accent: #ff4655; /* Couleur style Riot/Valorant */
-    --accent-lol: #c8aa6e; /* Couleur Gold style LoL */
-    --present: #35d499;
-    --present-bg: #12352a;
-    --absent: #ef4b62;
-    --absent-bg: #3a1622;
+  :root {
+    --bg: #070913;
+    --surface: rgba(19, 24, 41, 0.75);
+    --surface-hover: rgba(28, 36, 61, 0.85);
+    --card-bg: rgba(15, 20, 35, 0.75);
+    --line: rgba(255, 255, 255, 0.12);
+    --line-active: rgba(255, 255, 255, 0.25);
+    --text: #f0f4f9;
+    --muted: #94a3b8;
+    
+    --accent-val: #ff4655;
+    --accent-lol: #c8aa6e;
+    --current-accent: var(--accent-val);
+    
+    --present: #2ecc71;
+    --present-bg: rgba(46, 204, 113, 0.2);
+    --present-border: rgba(46, 204, 113, 0.5);
+    
+    --absent: #ef4444;
+    --absent-bg: rgba(239, 68, 68, 0.2);
+    --absent-border: rgba(239, 68, 68, 0.5);
+    
     --maybe: #f59e0b;
-    --maybe-bg: #3a2e16;
-    --unset-bg: #202a38;
-  }
-  *{box-sizing:border-box;}
-  body{
-    margin:0;
-    background:var(--bg);
-    color:var(--text);
-    font-family:'Inter',sans-serif;
-    padding:32px 16px 60px;
-  }
-  .wrap{max-width:1020px;margin:0 auto;}
-  .eyebrow{
-    font-family:'JetBrains Mono',monospace;
-    font-size:12px;
-    letter-spacing:.14em;
-    color:var(--current-accent, var(--accent));
-    text-transform:uppercase;
-    margin:0 0 6px;
-    transition: color 0.3s;
-  }
-  h1{
-    font-family:'Oswald',sans-serif;
-    font-weight:700;
-    font-size:32px;
-    letter-spacing:.01em;
-    margin:0 0 20px;
-    text-transform:uppercase;
-  }
-  
-  /* Onglets */
-  .tabs{
-    display:flex;
-    gap:10px;
-    margin-bottom:20px;
-  }
-  .tab-btn{
-    font-family:'Oswald',sans-serif;
-    font-size:16px;
-    letter-spacing:.05em;
-    padding:10px 20px;
-    border-radius:8px;
-    background:var(--surface);
-    color:var(--muted);
-    border:1px solid var(--line);
-    cursor:pointer;
-    transition: all 0.2s ease;
-    text-transform:uppercase;
-  }
-  .tab-btn:hover{
-    border-color:var(--muted);
-    color:var(--text);
-  }
-  .tab-btn.active[data-game="valorant"]{
-    background:#ff4655;
-    color:#fff;
-    border-color:#ff4655;
-  }
-  .tab-btn.active[data-game="lol"]{
-    background:#c8aa6e;
-    color:#0b1d28;
-    border-color:#c8aa6e;
+    --maybe-bg: rgba(245, 158, 11, 0.2);
+    --maybe-border: rgba(245, 158, 11, 0.5);
   }
 
-  .infobanner{
-    display:flex;
-    align-items:center;
-    gap:10px;
-    background:var(--surface2);
-    border:1px solid var(--line);
-    border-left:3px solid var(--current-accent, var(--accent));
-    border-radius:8px;
-    padding:10px 14px;
-    margin-bottom:16px;
-    font-size:13px;
-    color:var(--muted);
-    transition: border-color 0.3s;
+  * { box-sizing: border-box; }
+  
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    padding: 24px 16px 60px;
+    min-height: 100vh;
+    background-image: 
+      radial-gradient(circle at 10% 10%, rgba(255, 70, 85, 0.22) 0%, transparent 45%),
+      radial-gradient(circle at 90% 20%, rgba(168, 85, 247, 0.25) 0%, transparent 45%),
+      radial-gradient(circle at 50% 80%, rgba(56, 189, 248, 0.2) 0%, transparent 50%),
+      radial-gradient(circle at 80% 85%, rgba(200, 170, 110, 0.18) 0%, transparent 40%);
+    background-attachment: fixed;
+    line-height: 1.5;
   }
-  .banner-dot{
-    width:8px;
-    height:8px;
-    border-radius:50%;
-    background:var(--present);
-    flex-shrink:0;
+
+  .wrap { max-width: 1280px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 16px;
   }
-  .syncbar{
-    display:flex;
-    align-items:center;
-    gap:12px;
-    margin-bottom:16px;
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .15em;
+    color: var(--current-accent);
+    text-transform: uppercase;
+    margin: 0 0 4px;
+    font-weight: 600;
   }
-  .synctext{
-    font-family:'JetBrains Mono',monospace;
-    font-size:12px;
-    color:var(--muted);
+  h1 {
+    font-family: 'Oswald', sans-serif;
+    font-size: 38px;
+    margin: 0;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    line-height: 1;
+    text-shadow: 0 0 25px rgba(0,0,0,0.6);
   }
-  .roster{
-    display:flex;
-    gap:8px;
-    align-items:center;
-    background:var(--surface);
-    border:1px solid var(--line);
-    border-radius:10px;
-    padding:12px 14px;
-    margin-bottom:16px;
-    flex-wrap:wrap;
+
+  .game-tabs {
+    display: flex;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    gap: 4px;
+    backdrop-filter: blur(12px);
   }
-  .roster label{font-size:13px;color:var(--muted);white-space:nowrap;}
-  .roster input{
-    background:var(--surface2);
-    border:1px solid var(--line);
-    color:var(--text);
-    padding:8px 10px;
-    border-radius:6px;
-    font-family:'Inter',sans-serif;
-    font-size:14px;
-    width:150px;
+  .tab-btn {
+    font-family: 'Oswald', sans-serif;
+    font-size: 15px;
+    padding: 8px 20px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
   }
-  .roster input:focus{outline:none;border-color:var(--current-accent, var(--accent));}
-  .roster button.add{
-    font-family:'JetBrains Mono',monospace;
-    font-size:12px;
-    background:var(--current-accent, var(--accent));
-    color:#0d1117;
-    border:none;
-    padding:8px 12px;
-    border-radius:6px;
-    cursor:pointer;
-    font-weight:600;
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active[data-game="valorant"] {
+    background: var(--accent-val);
+    color: #fff;
+    box-shadow: 0 0 20px rgba(255, 70, 85, 0.5);
   }
-  .rosterlist{
-    display:flex;
-    gap:6px;
-    flex-wrap:wrap;
-    margin-left:6px;
+  .tab-btn.active[data-game="lol"] {
+    background: var(--accent-lol);
+    color: #0b1118;
+    font-weight: 700;
+    box-shadow: 0 0 20px rgba(200, 170, 110, 0.5);
   }
-  .rosterchip{
-    font-family:'JetBrains Mono',monospace;
-    font-size:11px;
-    background:var(--surface2);
-    color:var(--text);
-    padding:4px 8px;
-    border-radius:5px;
-    display:flex;
-    align-items:center;
-    gap:6px;
+
+  .banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--current-accent);
+    border-radius: 10px;
+    padding: 12px 18px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: var(--muted);
+    backdrop-filter: blur(12px);
   }
-  .rosterchip button{
-    background:none;
-    border:none;
-    color:var(--muted);
-    cursor:pointer;
-    font-size:12px;
-    padding:0;
-    line-height:1;
+  .status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--present);
+    margin-right: 8px;
+    box-shadow: 0 0 10px var(--present);
   }
-  .rosterchip button:hover{color:var(--absent);}
-  .toolbar{
-    display:flex;
-    gap:10px;
-    margin-bottom:16px;
+
+  /* Squad Section & Profils */
+  .squad-section {
+    background: var(--card-bg);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 22px;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
   }
-  button.tool{
-    font-family:'JetBrains Mono',monospace;
-    font-size:12px;
-    background:var(--surface2);
-    color:var(--text);
-    border:1px solid var(--line);
-    padding:8px 12px;
-    border-radius:6px;
-    cursor:pointer;
+  .squad-header {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
   }
-  button.tool:hover{border-color:var(--current-accent, var(--accent));}
-  .grid-wrap{
-    overflow-x:auto;
-    border:1px solid var(--line);
-    border-radius:12px;
-    background:var(--surface);
+
+  .squad-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
   }
-  table{
-    width:100%;
-    border-collapse:collapse;
-    min-width:900px;
+  .squad-form {
+    display: flex;
+    gap: 10px;
+    flex-grow: 1;
+    max-width: 450px;
   }
-  th, td{
-    border:1px solid var(--line);
-    padding:0;
-    vertical-align:top;
+  .squad-input {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    flex-grow: 1;
   }
-  th.dayhead{
-    font-family:'Oswald',sans-serif;
-    font-weight:600;
-    font-size:14px;
-    letter-spacing:.05em;
-    text-transform:uppercase;
-    color:var(--text);
-    background:var(--surface2);
-    padding:12px 8px;
-    text-align:center;
+  .squad-input:focus { border-color: var(--current-accent); }
+  .btn-add {
+    background: var(--current-accent);
+    color: #0b0f17;
+    border: none;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: transform 0.1s ease;
   }
-  .dayhead .date-sub{
-    display:block;
-    font-family:'JetBrains Mono',monospace;
-    font-size:11px;
-    color:var(--current-accent, var(--accent));
-    font-weight:normal;
-    margin-top:2px;
+  .btn-add:active { transform: scale(0.97); }
+
+  /* Bouton Récap à droite */
+  .btn-summary {
+    background: var(--surface);
+    border: 1px solid var(--current-accent);
+    color: var(--text);
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s ease;
   }
-  th.timehead{
-    background:var(--surface2);
-    width:120px;
+  .btn-summary:hover {
+    background: var(--current-accent);
+    color: #0b0f17;
+    box-shadow: 0 0 15px var(--current-accent);
   }
-  .slotcell{
-    display:flex;
-    align-items:center;
-    gap:4px;
-    padding:8px;
+
+  .squad-profiles-grid {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
   }
-  .slotcell input{
-    background:transparent;
-    border:none;
-    color:var(--muted);
-    font-family:'JetBrains Mono',monospace;
-    font-size:12px;
-    width:100%;
+  .profile-card {
+    background: var(--surface);
+    border: 2px solid var(--line);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+    font-weight: 600;
+    min-width: 130px;
   }
-  .slotcell input:focus{outline:none;color:var(--text);}
-  .rmslot{
-    background:none;
-    border:none;
-    color:var(--muted);
-    cursor:pointer;
-    font-size:14px;
-    line-height:1;
-    padding:2px 4px;
+  .profile-card:hover {
+    border-color: var(--line-active);
+    background: var(--surface-hover);
+    transform: translateY(-2px);
   }
-  .rmslot:hover{color:var(--absent);}
-  .cell{padding:6px;}
-  .persons{
-    display:flex;
-    flex-direction:column;
-    gap:4px;
+  .profile-card.selected-user {
+    background: var(--current-accent);
+    color: #0b0f17;
+    border-color: var(--current-accent);
+    box-shadow: 0 4px 18px var(--current-accent);
   }
-  .persontoggle{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:6px;
-    font-family:'JetBrains Mono',monospace;
-    font-size:11px;
-    padding:4px 7px;
-    border-radius:5px;
-    background:var(--unset-bg);
-    color:var(--muted);
-    cursor:pointer;
-    border:1px solid transparent;
-    transition:background .1s ease, color .1s ease;
+  .profile-remove {
+    background: none;
+    border: none;
+    color: inherit;
+    opacity: 0.6;
+    cursor: pointer;
+    font-size: 15px;
+    padding: 2px 5px;
+    border-radius: 4px;
   }
-  .persontoggle .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .persontoggle .mark{font-size:12px;flex-shrink:0;}
-  .persontoggle.present{background:var(--present-bg);color:var(--present);}
-  .persontoggle.absent{background:var(--absent-bg);color:var(--absent);}
-  .persontoggle.maybe{background:var(--maybe-bg);color:var(--maybe);}
-  .persontoggle:hover{border-color:var(--current-accent, var(--accent));}
-  .noroster{
-    font-size:12px;
-    color:var(--muted);
-    padding:10px 4px;
+  .profile-remove:hover {
+    opacity: 1;
+    background: rgba(0, 0, 0, 0.2);
   }
-  .legend{
-    display:flex;
-    gap:18px;
-    margin-top:16px;
-    font-size:12px;
-    color:var(--muted);
-    align-items:center;
-    flex-wrap:wrap;
+
+  .active-user-bar {
+    padding: 8px 12px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 8px;
+    border: 1px dashed var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
   }
-  .dot{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:middle;}
-  .status{font-size:12px;color:var(--muted);margin-top:14px;font-family:'JetBrains Mono',monospace;}
-  .loading{color:var(--muted);font-size:13px;padding:24px;text-align:center;}
+  .active-user-name {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--current-accent);
+    font-weight: 700;
+  }
+
+  /* Grid des Jours */
+  .days-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 14px;
+  }
+  .day-card {
+    background: var(--card-bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  .day-header {
+    background: var(--surface);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .day-title {
+    font-family: 'Oswald', sans-serif;
+    font-size: 16px;
+    letter-spacing: 0.03em;
+  }
+  .day-date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--current-accent);
+    margin-left: 6px;
+  }
+  .btn-add-slot {
+    background: transparent;
+    border: 1px dashed var(--line);
+    color: var(--muted);
+    font-size: 10px;
+    padding: 3px 6px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .btn-add-slot:hover { border-color: var(--current-accent); color: var(--text); }
+
+  .day-body {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex-grow: 1;
+  }
+
+  .slot-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .slot-title-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .slot-title-input {
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    width: 80%;
+    outline: none;
+  }
+  .btn-del-slot {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .btn-del-slot:hover { color: var(--absent); }
+
+  .quick-vote-box { margin-bottom: 8px; }
+  .quick-vote-btn {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--current-accent);
+    background: rgba(255,255,255,0.03);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.2s ease;
+  }
+  .quick-vote-btn:hover { background: var(--surface-hover); }
+  .quick-vote-btn.is-present { background: var(--present-bg); border-color: var(--present-border); color: var(--present); }
+  .quick-vote-btn.is-absent { background: var(--absent-bg); border-color: var(--absent-border); color: var(--absent); }
+  .quick-vote-btn.is-maybe { background: var(--maybe-bg); border-color: var(--maybe-border); color: var(--maybe); }
+
+  .voters-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .mini-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--card-bg);
+    color: var(--muted);
+    border: 1px solid transparent;
+  }
+  .mini-badge.is-present { background: var(--present-bg); color: var(--present); border-color: var(--present-border); }
+  .mini-badge.is-absent { background: var(--absent-bg); color: var(--absent); border-color: var(--absent-border); }
+  .mini-badge.is-maybe { background: var(--maybe-bg); color: var(--maybe); border-color: var(--maybe-border); }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    margin-top: 24px;
+    font-size: 12px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .badge { width: 10px; height: 10px; border-radius: 3px; }
+
+  /* Fenêtre Modale globale / Overlay */
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .modal-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .modal-box {
+    background: #111726;
+    border: 1px solid var(--line-active);
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 420px;
+    width: 90%;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    text-align: center;
+  }
+  .modal-box.large {
+    max-width: 800px;
+    text-align: left;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-title {
+    font-family: 'Oswald', sans-serif;
+    font-size: 22px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .modal-text {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+  .btn-modal-cancel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .btn-modal-confirm {
+    background: var(--absent);
+    border: none;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  /* Contenu du Récapitulatif Général */
+  .summary-content {
+    overflow-y: auto;
+    margin: 16px 0;
+    padding-right: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .summary-day-block {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 16px;
+  }
+  .summary-day-title {
+    font-family: 'Oswald', sans-serif;
+    font-size: 16px;
+    color: var(--current-accent);
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 4px;
+  }
+  .summary-slot-item {
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .summary-slot-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
 </style>
 </head>
 <body>
+
 <div class="wrap">
-  <p class="eyebrow">Dispo de la semaine</p>
-  <h1 id="titleHeader">VALORANT</h1>
+  <header>
+    <div>
+      <p class="eyebrow" id="weekBadge">Planning Semaine</p>
+      <h1 id="titleHeader">VALORANT</h1>
+    </div>
+    
+    <div class="game-tabs">
+      <button class="tab-btn active" data-game="valorant">Valorant</button>
+      <button class="tab-btn" data-game="lol">League of Legends</button>
+    </div>
+  </header>
 
-  <!-- Navigation par Onglets -->
-  <div class="tabs">
-    <button class="tab-btn active" data-game="valorant">Valorant</button>
-    <button class="tab-btn" data-game="lol">League of Legends</button>
+  <div class="banner">
+    <div>
+      <span class="status-dot"></span>
+      <span id="syncText">Synchronisé en direct avec ta squad.</span>
+    </div>
+    <span style="font-size:11px; opacity:0.8;">🔄 Réinitialisation automatique chaque lundi</span>
   </div>
 
-  <div class="infobanner">
-    <span class="banner-dot"></span>
-    <span>Ce planning est partagé en direct. Envoie ce lien à ta squad : clique sur ton nom pour cocher tes disponibilités !</span>
+  <div class="squad-section">
+    <div class="squad-header">
+      <span>1. Clique sur ton profil pour cocher tes dispos</span>
+      <span style="font-size:11px;">Squad active</span>
+    </div>
+
+    <div class="squad-top-bar">
+      <div class="squad-form">
+        <input type="text" id="inputName" class="squad-input" placeholder="Nouveau joueur (ex: Abdel)" maxlength="16">
+        <button id="btnAddPlayer" class="btn-add">Ajouter</button>
+      </div>
+
+      <!-- Bouton Récapitulatif à droite -->
+      <button class="btn-summary" id="btnOpenSummary">
+        <span>📊 Voir les dispos de tout le monde</span>
+      </button>
+    </div>
+    
+    <div class="squad-profiles-grid" id="squadList"></div>
+
+    <div class="active-user-bar">
+      <span>Profil actif : <span class="active-user-name" id="activeUserName">Aucun (Clique sur ton prénom ci-dessus)</span></span>
+      <span style="font-size:11px; color:var(--muted);">Tes choix s'appliqueront directement</span>
+    </div>
   </div>
 
-  <div class="syncbar">
-    <span class="synctext" id="syncText">Connexion en cours...</span>
-  </div>
-
-  <div class="roster">
-    <label for="nameAdd">Ajouter quelqu'un</label>
-    <input type="text" id="nameAdd" placeholder="ex: Léo" maxlength="16">
-    <button class="add" id="addPersonBtn">Ajouter</button>
-    <div class="rosterlist" id="rosterList"></div>
-  </div>
-
-  <div class="toolbar">
-    <button class="tool" id="addSlotBtn">+ ajouter un horaire</button>
-  </div>
-
-  <div class="grid-wrap">
-    <div id="gridHost" class="loading">Chargement du planning...</div>
-  </div>
+  <div class="days-grid" id="daysGrid"></div>
 
   <div class="legend">
-    <span><span class="dot" style="background:var(--present)"></span>présent(e)</span>
-    <span><span class="dot" style="background:var(--absent)"></span>absent(e)</span>
-    <span><span class="dot" style="background:var(--maybe)"></span>je sais pas</span>
-    <span>clique sur le nom dans une case pour changer son statut sur ce créneau</span>
+    <div class="legend-item"><span class="badge" style="background:var(--present)"></span> Disponible (✓)</div>
+    <div class="legend-item"><span class="badge" style="background:var(--absent)"></span> Absent (✕)</div>
+    <div class="legend-item"><span class="badge" style="background:var(--maybe)"></span> Pas sûr (?)</div>
   </div>
-
-  <p class="status" id="saveStatus"></p>
 </div>
 
-<!-- Firebase SDKs -->
+<!-- Modale de confirmation de suppression -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-box">
+    <div class="modal-title">Supprimer du planning ?</div>
+    <div class="modal-text" id="modalText">Voulez-vous vraiment supprimer ce joueur ?</div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" id="btnCancelDelete">Annuler</button>
+      <button class="btn-modal-confirm" id="btnConfirmDelete">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modale Récapitulatif complet de tout le monde -->
+<div class="modal-overlay" id="summaryModal">
+  <div class="modal-box large">
+    <div class="modal-title">📊 Vue d'ensemble des disponibilités</div>
+    <div class="modal-text">Voici tout ce que la squad a coché pour la semaine :</div>
+    
+    <div class="summary-content" id="summaryContent"></div>
+
+    <div class="modal-actions" style="justify-content: flex-end;">
+      <button class="btn-modal-cancel" id="btnCloseSummary">Fermer</button>
+    </div>
+  </div>
+</div>
+
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
   import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
@@ -361,286 +625,380 @@
     projectId: "the-army-1bacf",
     storageBucket: "the-army-1bacf.firebasestorage.app",
     messagingSenderId: "1009929435422",
-    appId: "1:1009929435422:web:0b0575dd78180882c7f10f",
-    measurementId: "G-TT2MJ7Q8Y3"
+    appId: "1:1009929435422:web:0b0575dd78180882c7f10f"
   };
 
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
+  const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+  const DEFAULT_SLOTS = ["18h - 20h", "20h - 22h", "22h - 00h"];
 
-  const DAYS = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
-  const DEFAULT_SLOTS = ["18h - 19h","19h - 20h","20h - 21h","21h - 22h","22h - 23h"];
+  let currentGame = 'valorant';
+  let activePlayer = null; 
+  let playerToDelete = null;
 
-  let currentGame = 'valorant'; // Onglet actif par défaut
-  let currentRef = ref(db, 'planning'); // 'planning' garde les données existantes pour Valorant
+  function getISOWeekId() {
+    const d = new Date();
+    d.setHours(0,0,0,0);
+    d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7);
+    const week1 = new Date(d.getFullYear(), 0, 4);
+    const weekNum = Math.round(((d - week1) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7) + 1;
+    return `${d.getFullYear()}-W${weekNum}`;
+  }
 
-  // États distincts en mémoire local
-  let gamesState = {
-    valorant: { slots: [...DEFAULT_SLOTS], people: [], cells: {} },
-    lol: { slots: [...DEFAULT_SLOTS], people: [], cells: {} }
+  const currentWeekId = getISOWeekId();
+
+  let appState = {
+    valorant: { weekId: currentWeekId, players: [], days: {} },
+    lol: { weekId: currentWeekId, players: [], days: {} }
   };
 
   const titleHeader = document.getElementById('titleHeader');
-  const nameAdd = document.getElementById('nameAdd');
-  const addPersonBtn = document.getElementById('addPersonBtn');
-  const rosterList = document.getElementById('rosterList');
-  const gridHost = document.getElementById('gridHost');
-  const saveStatus = document.getElementById('saveStatus');
-  const addSlotBtn = document.getElementById('addSlotBtn');
   const syncText = document.getElementById('syncText');
+  const weekBadge = document.getElementById('weekBadge');
+  const inputName = document.getElementById('inputName');
+  const btnAddPlayer = document.getElementById('btnAddPlayer');
+  const squadList = document.getElementById('squadList');
+  const activeUserName = document.getElementById('activeUserName');
+  const daysGrid = document.getElementById('daysGrid');
   const tabBtns = document.querySelectorAll('.tab-btn');
 
-  // Gestion des onglets
-  tabBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const game = btn.dataset.game;
-      if (game === currentGame) return;
+  // Modales
+  const confirmModal = document.getElementById('confirmModal');
+  const modalText = document.getElementById('modalText');
+  const btnCancelDelete = document.getElementById('btnCancelDelete');
+  const btnConfirmDelete = document.getElementById('btnConfirmDelete');
 
-      currentGame = game;
+  const summaryModal = document.getElementById('summaryModal');
+  const btnOpenSummary = document.getElementById('btnOpenSummary');
+  const btnCloseSummary = document.getElementById('btnCloseSummary');
+  const summaryContent = document.getElementById('summaryContent');
+
+  weekBadge.textContent = `Planning · Semaine ${currentWeekId}`;
+
+  function getWeekDateStrings() {
+    const today = new Date();
+    const dayOfWeek = today.getDay();
+    const offsetToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(today);
+    monday.setDate(today.getDate() + offsetToMonday);
+
+    return DAYS.map((name, index) => {
+      const dayDate = new Date(monday);
+      dayDate.setDate(monday.getDate() + index);
+      return {
+        name,
+        dateStr: dayDate.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
+      };
+    });
+  }
+
+  function getActiveState() {
+    return appState[currentGame];
+  }
+
+  function render() {
+    const state = getActiveState();
+    const dates = getWeekDateStrings();
+
+    if (!state.players || state.players.length === 0) {
+      squadList.innerHTML = `<span style="font-size:13px; color:var(--muted); padding: 8px;">Aucun joueur enregistré. Ajoute un prénom ci-dessus !</span>`;
+      activePlayer = null;
+    } else {
+      squadList.innerHTML = state.players.map(p => `
+        <div class="profile-card ${activePlayer === p ? 'selected-user' : ''}" data-selectplayer="${escapeAttr(p)}">
+          <span>👤 ${escapeHtml(p)}</span>
+          <button class="profile-remove" data-delplayer="${escapeAttr(p)}" title="Supprimer">×</button>
+        </div>
+      `).join('');
+    }
+
+    activeUserName.textContent = activePlayer ? activePlayer : "Aucun (Clique sur ton prénom ci-dessus)";
+
+    let gridHtml = '';
+    dates.forEach(d => {
+      if (!state.days) state.days = {};
+      if (!state.days[d.name] || !state.days[d.name].slots) {
+        state.days[d.name] = {
+          slots: DEFAULT_SLOTS.map(t => ({ title: t, votes: {} }))
+        };
+      }
+
+      const dayData = state.days[d.name];
+
+      gridHtml += `
+        <div class="day-card">
+          <div class="day-header">
+            <div>
+              <span class="day-title">${d.name}</span>
+              <span class="day-date">${d.dateStr}</span>
+            </div>
+            <button class="btn-add-slot" data-addslot="${d.name}">+ Horaire</button>
+          </div>
+          <div class="day-body">
+      `;
+
+      dayData.slots.forEach((slot, sIdx) => {
+        const myStatus = activePlayer && slot.votes ? slot.votes[activePlayer] : undefined;
+        let myCls = '', myMark = 'Cliquer pour cocher';
+        if (myStatus === true) { myCls = 'is-present'; myMark = 'Présent ✓'; }
+        else if (myStatus === false) { myCls = 'is-absent'; myMark = 'Absent ✕'; }
+        else if (myStatus === 'maybe') { myCls = 'is-maybe'; myMark = 'Pas sûr ?'; }
+
+        gridHtml += `
+          <div class="slot-card">
+            <div class="slot-title-bar">
+              <input type="text" class="slot-title-input" value="${escapeAttr(slot.title)}" data-day="${d.name}" data-sidx="${sIdx}">
+              <button class="btn-del-slot" data-delday="${d.name}" data-delsidx="${sIdx}">×</button>
+            </div>
+        `;
+
+        if (activePlayer) {
+          gridHtml += `
+            <div class="quick-vote-box">
+              <button class="quick-vote-btn ${myCls}" data-voteday="${d.name}" data-votesidx="${sIdx}">
+                <span>${escapeHtml(activePlayer)}</span>
+                <span>${myMark}</span>
+              </button>
+            </div>
+          `;
+        } else {
+          gridHtml += `
+            <div style="font-size:11px; color:var(--muted); font-style:italic; margin-bottom:8px; padding:6px; background:rgba(255,255,255,0.02); border-radius:6px; text-align:center;">
+              👆 Sélectionne ton profil en haut pour voter ici
+            </div>
+          `;
+        }
+
+        gridHtml += `<div class="voters-summary">`;
+        state.players.forEach(p => {
+          const st = slot.votes ? slot.votes[p] : undefined;
+          let badgeCls = '', badgeMark = '·';
+          if (st === true) { badgeCls = 'is-present'; badgeMark = '✓'; }
+          else if (st === false) { badgeCls = 'is-absent'; badgeMark = '✕'; }
+          else if (st === 'maybe') { badgeCls = 'is-maybe'; badgeMark = '?'; }
+
+          gridHtml += `<span class="mini-badge ${badgeCls}">${escapeHtml(p)} ${badgeMark}</span>`;
+        });
+        gridHtml += `</div></div>`;
+      });
+
+      gridHtml += `</div></div>`;
+    });
+
+    daysGrid.innerHTML = gridHtml;
+    attachEvents();
+  }
+
+  function attachEvents() {
+    squadList.querySelectorAll('[data-selectplayer]').forEach(card => {
+      card.onclick = (e) => {
+        if (e.target.classList.contains('profile-remove')) return;
+        activePlayer = card.dataset.selectplayer;
+        render();
+      };
+    });
+
+    squadList.querySelectorAll('[data-delplayer]').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        playerToDelete = btn.dataset.delplayer;
+        modalText.textContent = `Voulez-vous vraiment supprimer ${playerToDelete} de la squad ?`;
+        confirmModal.classList.add('active');
+      };
+    });
+
+    daysGrid.querySelectorAll('[data-voteday]').forEach(btn => {
+      btn.onclick = () => {
+        if (!activePlayer) return;
+        const day = btn.dataset.voteday;
+        const idx = parseInt(btn.dataset.votesidx, 10);
+        const slot = getActiveState().days[day].slots[idx];
+
+        if (!slot.votes) slot.votes = {};
+        const cur = slot.votes[activePlayer];
+
+        if (cur === undefined) slot.votes[activePlayer] = true;
+        else if (cur === true) slot.votes[activePlayer] = false;
+        else if (cur === false) slot.votes[activePlayer] = 'maybe';
+        else delete slot.votes[activePlayer];
+
+        saveAndRender();
+      };
+    });
+
+    daysGrid.querySelectorAll('[data-addslot]').forEach(btn => {
+      btn.onclick = () => {
+        const day = btn.dataset.addslot;
+        getActiveState().days[day].slots.push({ title: "21h - 23h", votes: {} });
+        saveAndRender();
+      };
+    });
+
+    daysGrid.querySelectorAll('[data-delday]').forEach(btn => {
+      btn.onclick = () => {
+        const day = btn.dataset.delday;
+        const idx = parseInt(btn.dataset.delsidx, 10);
+        getActiveState().days[day].slots.splice(idx, 1);
+        saveAndRender();
+      };
+    });
+
+    daysGrid.querySelectorAll('.slot-title-input').forEach(inp => {
+      inp.onchange = () => {
+        const day = inp.dataset.day;
+        const idx = parseInt(inp.dataset.sidx, 10);
+        getActiveState().days[day].slots[idx].title = inp.value;
+        saveAndRender();
+      };
+    });
+  }
+
+  // Génération de la vue d'ensemble (Modal Récap)
+  btnOpenSummary.onclick = () => {
+    const state = getActiveState();
+    const dates = getWeekDateStrings();
+    let html = '';
+
+    dates.forEach(d => {
+      const dayData = (state.days && state.days[d.name]) ? state.days[d.name] : { slots: [] };
+      html += `
+        <div class="summary-day-block">
+          <div class="summary-day-title">${d.name} (${d.dateStr})</div>
+      `;
+
+      if (!dayData.slots || dayData.slots.length === 0) {
+        html += `<div style="font-size:12px; color:var(--muted);">Aucun créneau.</div>`;
+      } else {
+        dayData.slots.forEach(slot => {
+          html += `
+            <div class="summary-slot-item">
+              <div class="summary-slot-name">⏰ ${escapeHtml(slot.title)}</div>
+              <div class="voters-summary">
+          `;
+
+          if (!state.players || state.players.length === 0) {
+            html += `<span style="font-size:11px; color:var(--muted);">Pas de joueurs</span>`;
+          } else {
+            state.players.forEach(p => {
+              const st = slot.votes ? slot.votes[p] : undefined;
+              let badgeCls = '', badgeMark = 'Non renseigné';
+              if (st === true) { badgeCls = 'is-present'; badgeMark = 'Présent(e) ✓'; }
+              else if (st === false) { badgeCls = 'is-absent'; badgeMark = 'Absent(e) ✕'; }
+              else if (st === 'maybe') { badgeCls = 'is-maybe'; badgeMark = 'Pas sûr ?'; }
+
+              html += `<span class="mini-badge ${badgeCls}">${escapeHtml(p)} : ${badgeMark}</span>`;
+            });
+          }
+
+          html += `</div></div>`;
+        });
+      }
+
+      html += `</div>`;
+    });
+
+    summaryContent.innerHTML = html;
+    summaryModal.classList.add('active');
+  };
+
+  btnCloseSummary.onclick = () => {
+    summaryModal.classList.remove('active');
+  };
+
+  btnCancelDelete.onclick = () => {
+    playerToDelete = null;
+    confirmModal.classList.remove('active');
+  };
+
+  btnConfirmDelete.onclick = () => {
+    if (playerToDelete) {
+      const state = getActiveState();
+      state.players = state.players.filter(p => p !== playerToDelete);
+      if (activePlayer === playerToDelete) activePlayer = null;
+      playerToDelete = null;
+      confirmModal.classList.remove('active');
+      saveAndRender();
+    }
+  };
+
+  btnAddPlayer.onclick = () => {
+    const val = inputName.value.trim();
+    if (!val) return;
+    const state = getActiveState();
+    if (!state.players) state.players = [];
+    if (!state.players.includes(val)) {
+      state.players.push(val);
+      activePlayer = val; 
+    }
+    inputName.value = '';
+    saveAndRender();
+  };
+
+  inputName.onkeydown = (e) => {
+    if (e.key === 'Enter') btnAddPlayer.click();
+  };
+
+  tabBtns.forEach(btn => {
+    btn.onclick = () => {
+      currentGame = btn.dataset.game;
       tabBtns.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
 
-      // Mise à jour de la couleur d'accentuation CSS et du titre
-      if(currentGame === 'valorant') {
-        document.documentElement.style.setProperty('--current-accent', 'var(--accent)');
+      if (currentGame === 'valorant') {
+        document.documentElement.style.setProperty('--current-accent', 'var(--accent-val)');
         titleHeader.textContent = 'VALORANT';
-        currentRef = ref(db, 'planning'); // Nœud historique
       } else {
         document.documentElement.style.setProperty('--current-accent', 'var(--accent-lol)');
         titleHeader.textContent = 'LEAGUE OF LEGENDS';
-        currentRef = ref(db, 'planning_lol'); // Nouveau nœud LoL
-      }
-
-      listenToFirebase();
-    });
-  });
-
-  function getDatesSemaine() {
-    const aujourdhui = new Date();
-    const dayOfWeek = aujourdhui.getDay();
-    const offsetLundi = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-    
-    const lundi = new Date(aujourdhui);
-    lundi.setDate(aujourdhui.getDate() + offsetLundi);
-
-    return DAYS.map((dayName, index) => {
-      const dateJour = new Date(lundi);
-      dateJour.setDate(lundi.getDate() + index);
-      const strDate = dateJour.toLocaleDateString('fr-FR', {
-        day: '2-digit',
-        month: '2-digit'
-      });
-      return { name: dayName, dateStr: strDate };
-    });
-  }
-
-  addPersonBtn.addEventListener('click', addPerson);
-  nameAdd.addEventListener('keydown', e => { if(e.key === 'Enter') addPerson(); });
-
-  function getState(){
-    return gamesState[currentGame];
-  }
-
-  function addPerson(){
-    const state = getState();
-    const val = nameAdd.value.trim();
-    if(!val) return;
-    if(!state.people) state.people = [];
-    if(state.people.includes(val)){ nameAdd.value=''; return; }
-    state.people.push(val);
-    nameAdd.value = '';
-    save();
-  }
-
-  function removePerson(name){
-    const state = getState();
-    state.people = state.people.filter(p => p !== name);
-    if(state.cells){
-      Object.keys(state.cells).forEach(key => {
-        if(state.cells[key] && state.cells[key][name] !== undefined){
-          delete state.cells[key][name];
-        }
-      });
-    }
-    save();
-  }
-
-  addSlotBtn.addEventListener('click', () => {
-    const state = getState();
-    if(!state.slots) state.slots = [];
-    state.slots.push("Nouveau créneau");
-    save();
-  });
-
-  function cellKey(day, slotIdx){ return day + "|" + slotIdx; }
-
-  function cycleStatus(day, slotIdx, name){
-    const state = getState();
-    const key = cellKey(day, slotIdx);
-    if(!state.cells) state.cells = {};
-    if(!state.cells[key]) state.cells[key] = {};
-    
-    const cur = state.cells[key][name];
-    if(cur === undefined){
-      state.cells[key][name] = true;
-    } else if(cur === true){
-      state.cells[key][name] = false;
-    } else if(cur === false){
-      state.cells[key][name] = 'maybe';
-    } else {
-      delete state.cells[key][name];
-    }
-    save();
-  }
-
-  function renameSlot(idx, value){
-    const state = getState();
-    state.slots[idx] = value;
-    save();
-  }
-
-  function removeSlot(idx){
-    const state = getState();
-    state.slots.splice(idx, 1);
-    const newCells = {};
-    if(state.cells){
-      Object.keys(state.cells).forEach(k => {
-        const [day, sIdx] = k.split("|");
-        const n = parseInt(sIdx, 10);
-        if(n === idx) return;
-        const newIdx = n > idx ? n - 1 : n;
-        newCells[cellKey(day, newIdx)] = state.cells[k];
-      });
-    }
-    state.cells = newCells;
-    save();
-  }
-
-  function renderRoster(){
-    const state = getState();
-    if(!state.people || state.people.length === 0){
-      rosterList.innerHTML = '';
-      return;
-    }
-    rosterList.innerHTML = state.people.map(p =>
-      `<span class="rosterchip">${escapeHtml(p)}<button data-removeperson="${escapeAttr(p)}" title="retirer">×</button></span>`
-    ).join('');
-    rosterList.querySelectorAll('[data-removeperson]').forEach(btn => {
-      btn.addEventListener('click', () => removePerson(btn.dataset.removeperson));
-    });
-  }
-
-  function render(){
-    renderRoster();
-    const state = getState();
-    const datesSemaine = getDatesSemaine();
-
-    let html = '<table><thead><tr><th class="timehead"></th>';
-    datesSemaine.forEach(d => { 
-      html += `<th class="dayhead">${escapeHtml(d.name)}<span class="date-sub">${d.dateStr}</span></th>`; 
-    });
-    html += '</tr></thead><tbody>';
-
-    (state.slots || []).forEach((slot, idx) => {
-      html += '<tr>';
-      html += `<td>
-        <div class="slotcell">
-          <input type="text" value="${escapeAttr(slot)}" data-slotidx="${idx}" class="slotInput">
-          <button class="rmslot" data-rmidx="${idx}" title="supprimer ce créneau">×</button>
-        </div>
-      </td>`;
-      DAYS.forEach(day => {
-        const key = cellKey(day, idx);
-        const entry = (state.cells && state.cells[key]) ? state.cells[key] : {};
-        if(!state.people || state.people.length === 0){
-          html += `<td class="cell"><div class="noroster">ajoute des personnes ↑</div></td>`;
-        } else {
-          let persons = '';
-          state.people.forEach(name => {
-            const st = entry[name];
-            let cls = '';
-            let mark = '·';
-            if(st === true){
-              cls = 'present';
-              mark = '✓';
-            } else if(st === false){
-              cls = 'absent';
-              mark = '✕';
-            } else if(st === 'maybe'){
-              cls = 'maybe';
-              mark = '?';
-            }
-            persons += `<div class="persontoggle ${cls}" data-day="${escapeAttr(day)}" data-slotidx="${idx}" data-person="${escapeAttr(name)}">
-              <span class="name">${escapeHtml(name)}</span><span class="mark">${mark}</span>
-            </div>`;
-          });
-          html += `<td class="cell"><div class="persons">${persons}</div></td>`;
-        }
-      });
-      html += '</tr>';
-    });
-
-    html += '</tbody></table>';
-    gridHost.innerHTML = html;
-    gridHost.classList.remove('loading');
-
-    gridHost.querySelectorAll('.persontoggle').forEach(el => {
-      el.addEventListener('click', () => {
-        cycleStatus(el.dataset.day, parseInt(el.dataset.slotidx, 10), el.dataset.person);
-      });
-    });
-    gridHost.querySelectorAll('.slotInput').forEach(inp => {
-      inp.addEventListener('click', e => e.stopPropagation());
-      inp.addEventListener('change', () => {
-        renameSlot(parseInt(inp.dataset.slotidx, 10), inp.value);
-      });
-    });
-    gridHost.querySelectorAll('.rmslot').forEach(btn => {
-      btn.addEventListener('click', e => {
-        e.stopPropagation();
-        removeSlot(parseInt(btn.dataset.rmidx, 10));
-      });
-    });
-  }
-
-  function escapeHtml(s){
-    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  }
-  function escapeAttr(s){ return escapeHtml(s); }
-
-  function save(){
-    saveStatus.textContent = 'Sauvegarde...';
-    set(currentRef, getState()).then(() => {
-      saveStatus.textContent = 'Enregistré en direct !';
-    }).catch(err => {
-      saveStatus.textContent = 'Erreur de sauvegarde: ' + err.message;
-    });
-  }
-
-  function formatTime(){
-    const d = new Date();
-    return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0') + ':' + d.getSeconds().toString().padStart(2,'0');
-  }
-
-  let unsubscribe = null;
-  function listenToFirebase(){
-    if(unsubscribe) unsubscribe();
-    
-    unsubscribe = onValue(currentRef, (snapshot) => {
-      const data = snapshot.val();
-      if(data){
-        gamesState[currentGame] = data;
-        if(!gamesState[currentGame].people) gamesState[currentGame].people = [];
-        if(!gamesState[currentGame].slots) gamesState[currentGame].slots = [...DEFAULT_SLOTS];
-        if(!gamesState[currentGame].cells) gamesState[currentGame].cells = {};
       }
       render();
-      syncText.textContent = 'Connecté (' + currentGame.toUpperCase() + ') · Synchro ' + formatTime();
-    });
+    };
+  });
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function escapeAttr(s) { return escapeHtml(s); }
+
+  let dbRef = null;
+
+  function saveAndRender() {
+    render();
+    if (dbRef) {
+      set(dbRef, appState);
+    }
   }
 
-  // Écoute initiale au chargement
-  listenToFirebase();
+  try {
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    dbRef = ref(db, 'squad_planning_v3');
+
+    onValue(dbRef, (snapshot) => {
+      const data = snapshot.val();
+      if (data) {
+        appState = data;
+
+        ['valorant', 'lol'].forEach(game => {
+          if (!appState[game]) {
+            appState[game] = { weekId: currentWeekId, players: [], days: {} };
+          } else if (appState[game].weekId !== currentWeekId) {
+            appState[game].weekId = currentWeekId;
+            appState[game].days = {}; 
+          }
+        });
+      }
+      render();
+      syncText.textContent = "Connecté & synchronisé en direct.";
+    }, () => {
+      syncText.textContent = "Mode local activé.";
+      render();
+    });
+  } catch(e) {
+    syncText.textContent = "Mode local activé.";
+    render();
+  }
+
+  render();
 </script>
 </body>
 </html>
