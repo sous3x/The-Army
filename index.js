@@ -79,7 +79,7 @@ client.once('ready', () => {
       const logChannel = guild.channels.cache.get(SALON_LOGS_ID);
       if (logChannel) {
         let rapport = `📊 **Rapport automatique du Planning (Lundi)**\n` +
-                      `✅ Rappels envoyés avec succès : **${successCount}** membres.\n`;
+                    `✅ Rappels envoyés avec succès : **${successCount}** membres.\n`;
         if (failedMembers.length > 0) {
           rapport += `⚠️ Échecs d'envoi (MP fermés) : ${failedMembers.join(', ')}`;
         }
@@ -198,7 +198,7 @@ client.on('messageCreate', async (message) => {
       const logChannel = guild.channels.cache.get(SALON_LOGS_ID);
       if (logChannel) {
         let rapport = `📊 **Rapport de rappels manuels du Planning**\n` +
-                      `✅ Rappels envoyés avec succès : **${successCount}** membres.\n`;
+                    `✅ Rappels envoyés avec succès : **${successCount}** membres.\n`;
         if (failedMembers.length > 0) {
           rapport += `⚠️ Échecs d'envoi (MP fermés) : ${failedMembers.join(', ')}`;
         }
