@@ -25,7 +25,7 @@ const client = new Client({
 });
 
 // Mets ton vrai token secret ici
-const TOKEN = 'METS_TON_TOKEN_ICI';
+const TOKEN = process.env.DISCORD_TOKEN;
 // Mets ici l'ID du salon textuel sur ton serveur pour les logs
 const SALON_LOGS_ID = '1567265471911297175'; 
 // Mets ici l'ID de ton serveur Discord
