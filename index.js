@@ -1,4 +1,5 @@
-const { Client, GatewayIntentBits, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+require('dotenv').config();
+const { Client, GatewayIntentBits, ActionRowBuilder } = require('discord.js');
 const express = require('express');
 const cron = require('node-cron');
 
