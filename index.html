@@ -3,21 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Army</title>
+  <title>The Army — QG</title>
   <style>
     :root {
-      --bg: #0c1017;
-      --surface: #141b26;
-      --surface-2: #1c2636;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
+      --bg: #0f1324;
+      --surface: #181e36;
+      --surface-2: #222b4d;
+      --text: #f8fafc;
+      --muted: #b4c0dc;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --pink: #ec4899;
+      --teal: #14b8a6;
       --discord: #5865f2;
       --discord-hover: #4752c4;
-      --warn: #f59e0b;
-      --border: rgba(255, 255, 255, 0.1);
-      --radius: 12px;
+      --warn: #fbbf24;
+      --border: rgba(255, 255, 255, 0.12);
+      --radius: 16px;
     }
 
     * {
@@ -28,14 +30,18 @@
 
     body {
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.22), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(236, 72, 153, 0.16), transparent 40%),
+        var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.55;
       min-height: 100vh;
     }
 
     header {
-      background: var(--surface);
+      background: rgba(24, 30, 54, 0.88);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       padding: 16px 24px;
       position: sticky;
@@ -54,9 +60,12 @@
     }
 
     .brand {
-      font-size: 1.3rem;
+      font-size: 1.35rem;
       font-weight: 800;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.3px;
+      background: linear-gradient(90deg, #a5b4fc, #f9a8d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
 
     .top-actions {
@@ -66,7 +75,47 @@
       align-items: center;
     }
 
-    .user-info {
+    .profile-pill {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 14px 5px 6px;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .profile-pill.visible {
+      display: inline-flex;
+      animation: popIn 0.25s ease;
+    }
+
+    .profile-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .founder-tag {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(236, 72, 153, 0.22);
+      color: #fbcfe8;
+      border: 1px solid rgba(236, 72, 153, 0.4);
+    }
+
+    .guest-badge {
       font-size: 0.88rem;
       color: var(--muted);
     }
@@ -75,7 +124,7 @@
       font: inherit;
       color: #fff;
       border: none;
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 8px 14px;
       font-weight: 600;
       cursor: pointer;
@@ -83,7 +132,15 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: background 0.15s ease;
+      transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    button:hover, .btn-link:hover {
+      transform: translateY(-1px);
+    }
+
+    button:active, .btn-link:active {
+      transform: translateY(0);
     }
 
     .btn-discord {
@@ -92,14 +149,15 @@
 
     .btn-discord:hover {
       background: var(--discord-hover);
+      box-shadow: 0 6px 18px rgba(88, 101, 242, 0.35);
     }
 
     .btn-accent {
-      background: var(--accent);
+      background: linear-gradient(135deg, var(--accent), var(--pink));
     }
 
     .btn-accent:hover {
-      background: var(--accent-hover);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.35);
     }
 
     .btn-secondary {
@@ -109,7 +167,19 @@
     }
 
     .btn-secondary:hover {
-      background: #253348;
+      background: #2c3761;
+    }
+
+    .btn-seen {
+      background: rgba(20, 184, 166, 0.16);
+      color: #99f6e4;
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      padding: 6px 12px;
+      font-size: 0.85rem;
+    }
+
+    .btn-seen:hover {
+      background: rgba(20, 184, 166, 0.28);
     }
 
     nav {
@@ -125,20 +195,21 @@
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 7px 15px;
+      padding: 7px 16px;
       font-size: 0.92rem;
     }
 
     .tab-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
+      background: linear-gradient(135deg, var(--accent), var(--pink));
+      border-color: transparent;
       color: #fff;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
     }
 
     main {
       max-width: 1100px;
       margin: 28px auto;
-      padding: 0 24px 48px;
+      padding: 0 24px 56px;
     }
 
     .panel {
@@ -147,20 +218,44 @@
 
     .panel.active {
       display: block;
+      animation: fadeSlide 0.25s ease;
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
     }
 
     .panel h2 {
-      margin-bottom: 6px;
+      margin-bottom: 4px;
+      font-size: 1.45rem;
     }
 
     .muted {
       color: var(--muted);
-      font-size: 0.94rem;
+      font-size: 0.95rem;
     }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
       gap: 16px;
       margin-top: 18px;
     }
@@ -170,11 +265,26 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(165, 180, 252, 0.35);
     }
 
     .card h3 {
       margin-bottom: 8px;
-      font-size: 1.05rem;
+      font-size: 1.08rem;
+    }
+
+    .card-footer {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
     }
 
     .lock-box {
@@ -210,88 +320,112 @@
       color: var(--text);
       background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 12px;
+      border-radius: 10px;
+      padding: 10px 12px;
+      transition: border-color 0.18s ease;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: #a5b4fc;
     }
 
     .del-btn {
-      margin-top: 12px;
       background: rgba(239, 68, 68, 0.16);
       color: #fca5a5;
       border: 1px solid rgba(239, 68, 68, 0.35);
-      padding: 5px 10px;
-      font-size: 0.82rem;
+      padding: 6px 11px;
+      font-size: 0.84rem;
+    }
+
+    .del-btn:hover {
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    .rules-box {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      white-space: pre-line;
     }
   </style>
 </head>
 <body>
   <header>
     <div class="topbar">
-      <div class="brand">The Army</div>
-      <div class="top-actions">
-        <span class="user-info" id="userStatus">Mode visiteur</span>
+      <div class="brand">✨ The Army</div>
+
+      <div class="top-actions" id="guestActions">
+        <span class="guest-badge" id="guestStatus">Mode visiteur</span>
         <a class="btn-link btn-discord" id="discordInviteLink" href="https://discord.gg/D9fMYB6h" target="_blank" rel="noopener noreferrer">
           Discord
         </a>
-        <button class="btn-secondary" id="discordLoginBtn" type="button">
+        <button class="btn-discord" id="discordLoginBtn" type="button">
           Connexion Discord
         </button>
+      </div>
+
+      <div class="profile-pill" id="userProfile">
+        <span class="profile-avatar" id="userAvatarWrap"></span>
+        <span id="userName">Membre</span>
+        <span class="founder-tag" id="founderBadge" style="display: none;">Fondateur</span>
       </div>
     </div>
 
     <nav id="tabs">
       <button class="tab-btn active" data-tab="actus" type="button">Actus</button>
-      <button class="tab-btn" data-tab="regle" type="button">Règle</button>
+      <button class="tab-btn" data-tab="regle" type="button">Règlement</button>
       <button class="tab-btn" data-tab="try" type="button">Roster Try</button>
       <button class="tab-btn" data-tab="try-gc" type="button">Roster Try GC</button>
     </nav>
   </header>
 
   <main>
-    <!-- ONGLET ACTUS -->
+    <!-- ACTUS -->
     <section class="panel active" id="panel-actus">
-      <h2>Actus</h2>
-      <p class="muted">Dernières nouvelles et annonces de The Army.</p>
+      <h2>Les actus de la team</h2>
+      <p class="muted">Les dernières nouvelles, tournois et moments forts de The Army.</p>
 
-      <form class="form-box" id="actusForm">
+      <form class="form-box" id="actusForm" style="display: none;">
         <div class="form-row">
-          <input type="text" id="actusTitle" placeholder="Titre de l'actu" required />
-          <input type="text" id="actusDate" placeholder="Date" required />
+          <input type="text" id="actusTitle" placeholder="Titre de l'annonce" required />
+          <input type="text" id="actusDate" placeholder="Date (ex. 06/12/2026)" required />
         </div>
-        <textarea id="actusText" rows="3" placeholder="Contenu de l'annonce..." required></textarea>
+        <textarea id="actusText" rows="3" placeholder="Écris ton message pour la team..." required></textarea>
         <div>
-          <button class="btn-accent" type="submit">Publier</button>
+          <button class="btn-accent" type="submit">Publier l'actu</button>
         </div>
       </form>
 
       <div class="grid" id="actusList"></div>
     </section>
 
-    <!-- ONGLET REGLE -->
+    <!-- RÈGLEMENT -->
     <section class="panel" id="panel-regle">
-      <h2>Règle</h2>
-      <p class="muted">Les règles essentielles à respecter au sein de The Army.</p>
+      <h2>Le règlement</h2>
+      <p class="muted">Les repères simples pour garder une super ambiance chez The Army.</p>
 
-      <div class="grid">
-        <div class="card">
-          <h3>1. Respect & Fair-play</h3>
-          <p class="muted">Respecte chaque membre, évite toute toxicité et garde une bonne ambiance en jeu comme sur Discord.</p>
+      <div class="rules-box" id="rulesDisplay">Chargement du règlement...</div>
+
+      <form class="form-box" id="rulesForm" style="display: none;">
+        <label class="muted" for="rulesTextarea">Modifier le règlement</label>
+        <textarea id="rulesTextarea" rows="6" required></textarea>
+        <div>
+          <button class="btn-accent" type="submit">Enregistrer le règlement</button>
         </div>
-        <div class="card">
-          <h3>2. Rôles Try & Try GC</h3>
-          <p class="muted">L'accès aux rosters Try et Try GC est réservé aux membres possédant le rôle correspondant sur le serveur Discord.</p>
-        </div>
-      </div>
+      </form>
     </section>
 
-    <!-- ONGLET ROSTER TRY (RÔLE "Try") -->
+    <!-- ROSTER TRY -->
     <section class="panel" id="panel-try">
       <h2>Roster Try</h2>
-      <p class="muted">Réservé aux membres ayant le rôle <strong>Try</strong>.</p>
+      <p class="muted">Espace dédié aux joueurs avec le rôle <strong>Try</strong>.</p>
 
       <div class="lock-box" id="lock-try">
-        <h3>Accès restreint — Rôle Try requis</h3>
-        <p class="muted">Connecte-toi avec Discord pour vérifier que tu possèdes bien le rôle <strong>Try</strong>.</p>
+        <h3>Accès réservé — Rôle Try requis</h3>
+        <p class="muted">Connecte-toi avec Discord pour vérifier ton accès au roster Try.</p>
         <div>
           <button class="btn-discord" type="button" onclick="loginDiscord()">Se connecter avec Discord</button>
         </div>
@@ -300,8 +434,8 @@
       <div id="content-try" style="display: none;">
         <form class="form-box" id="tryForm">
           <div class="form-row">
-            <input type="text" id="tryPseudo" placeholder="Pseudo (Try)" required />
-            <input type="text" id="tryInfo" placeholder="Rôle / Infos" required />
+            <input type="text" id="tryPseudo" placeholder="Pseudo du joueur" required />
+            <input type="text" id="tryInfo" placeholder="Poste / Infos" required />
           </div>
           <div>
             <button class="btn-accent" type="submit">Ajouter au Roster Try</button>
@@ -311,14 +445,14 @@
       </div>
     </section>
 
-    <!-- ONGLET ROSTER TRY GC (RÔLE "Try GC") -->
+    <!-- ROSTER TRY GC -->
     <section class="panel" id="panel-try-gc">
       <h2>Roster Try GC</h2>
-      <p class="muted">Réservé aux membres ayant le rôle <strong>Try GC</strong>.</p>
+      <p class="muted">Espace dédié aux joueurs avec le rôle <strong>Try GC</strong>.</p>
 
       <div class="lock-box" id="lock-try-gc">
-        <h3>Accès restreint — Rôle Try GC requis</h3>
-        <p class="muted">Connecte-toi avec Discord pour vérifier que tu possèdes bien le rôle <strong>Try GC</strong>.</p>
+        <h3>Accès réservé — Rôle Try GC requis</h3>
+        <p class="muted">Connecte-toi avec Discord pour vérifier ton accès au roster Try GC.</p>
         <div>
           <button class="btn-discord" type="button" onclick="loginDiscord()">Se connecter avec Discord</button>
         </div>
@@ -327,8 +461,8 @@
       <div id="content-try-gc" style="display: none;">
         <form class="form-box" id="tryGcForm">
           <div class="form-row">
-            <input type="text" id="tryGcPseudo" placeholder="Pseudo (Try GC)" required />
-            <input type="text" id="tryGcInfo" placeholder="Rôle / Infos" required />
+            <input type="text" id="tryGcPseudo" placeholder="Pseudo du joueur" required />
+            <input type="text" id="tryGcInfo" placeholder="Poste / Infos" required />
           </div>
           <div>
             <button class="btn-accent" type="submit">Ajouter au Roster Try GC</button>
@@ -340,21 +474,34 @@
   </main>
 
   <script>
-    const STORAGE_KEY = "the_army_v2_data";
+    const STORAGE_KEY = "the_army_v3_data";
     const initialData = {
       actus: [
-        { id: "1", title: "Bienvenue sur The Army", date: "06/12/2026", text: "Nouvelle version du site avec Actus, Règle, Roster Try et Roster Try GC." }
+        {
+          id: "1",
+          title: "Bienvenue chez The Army !",
+          date: "06/12/2026",
+          text: "On est ravis de te voir ici. Passe un bon moment avec la team !",
+          seenCount: 0
+        }
       ],
       tryRoster: [],
       tryGcRoster: []
     };
 
     let data = loadData();
+    let rulesText = "1. Respect & bonne humeur : on s'entraide et on reste cool en toutes circonstances.\n2. Rôles & rosters : chacun son espace selon son rôle sur le serveur Discord.";
     let authState = {
       loggedIn: false,
       username: null,
+      avatar: null,
+      isFounder: false,
       hasTryRole: false,
-      hasTryGcRole: false
+      hasTryGcRole: false,
+      canAccessTry: false,
+      canAccessTryGc: false,
+      canManageRules: false,
+      canManageNews: false
     };
 
     function loadData() {
@@ -390,7 +537,6 @@
 
     document.getElementById("discordLoginBtn").addEventListener("click", loginDiscord);
 
-    // Changement d'onglet
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const tab = btn.dataset.tab;
@@ -403,7 +549,43 @@
       });
     });
 
-    // Vérification des rôles via le serveur
+    async function loadRulesFromServer() {
+      try {
+        const res = await fetch("/api/rules", { credentials: "same-origin" });
+        if (res.ok) {
+          const json = await res.json();
+          if (typeof json.content === "string" && json.content.trim()) {
+            rulesText = json.content;
+          }
+        }
+      } catch {
+        // Garde le texte local en secours
+      }
+      renderRules();
+    }
+
+    async function loadNewsFromServer() {
+      try {
+        const res = await fetch("/api/news", { credentials: "same-origin" });
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json.news) && json.news.length > 0) {
+            data.actus = json.news.map((n) => ({
+              id: n.id,
+              title: n.title,
+              date: n.createdAt ? new Date(n.createdAt).toLocaleDateString("fr-FR") : "",
+              text: n.content,
+              seenCount: Number(n.seenCount || 0)
+            }));
+            saveData();
+          }
+        }
+      } catch {
+        // Garde les actus locales en secours
+      }
+      renderActus();
+    }
+
     async function refreshAuth() {
       try {
         const res = await fetch("/api/me", { credentials: "same-origin" });
@@ -412,27 +594,60 @@
           authState = {
             loggedIn: Boolean(info.loggedIn),
             username: info.username || null,
+            avatar: info.avatar || null,
+            isFounder: Boolean(info.isFounder),
             hasTryRole: Boolean(info.hasTryRole),
-            hasTryGcRole: Boolean(info.hasTryGcRole)
+            hasTryGcRole: Boolean(info.hasTryGcRole),
+            canAccessTry: Boolean(info.canAccessTry || info.isFounder || info.hasTryRole),
+            canAccessTryGc: Boolean(info.canAccessTryGc || info.isFounder || info.hasTryGcRole),
+            canManageRules: Boolean(info.canManageRules ?? info.isFounder),
+            canManageNews: Boolean(info.canManageNews ?? info.isFounder)
           };
         }
       } catch {
-        // Hors serveur, reste en mode visiteur
+        // Mode visiteur par défaut
       }
       renderAuth();
+      renderAll();
     }
 
     function renderAuth() {
-      const statusEl = document.getElementById("userStatus");
-      statusEl.textContent = authState.loggedIn && authState.username
-        ? `Connecté : ${authState.username}`
-        : "Mode visiteur";
+      const guestActions = document.getElementById("guestActions");
+      const userProfile = document.getElementById("userProfile");
+      const userName = document.getElementById("userName");
+      const avatarWrap = document.getElementById("userAvatarWrap");
+      const founderBadge = document.getElementById("founderBadge");
 
-      document.getElementById("lock-try").style.display = authState.hasTryRole ? "none" : "grid";
-      document.getElementById("content-try").style.display = authState.hasTryRole ? "block" : "none";
+      if (authState.loggedIn && authState.username) {
+        guestActions.style.display = "none";
+        userProfile.classList.add("visible");
+        userName.textContent = authState.username;
+        founderBadge.style.display = authState.isFounder ? "inline-flex" : "none";
 
-      document.getElementById("lock-try-gc").style.display = authState.hasTryGcRole ? "none" : "grid";
-      document.getElementById("content-try-gc").style.display = authState.hasTryGcRole ? "block" : "none";
+        if (authState.avatar) {
+          avatarWrap.innerHTML = `<img src="${esc(authState.avatar)}" alt="${esc(authState.username)}" class="profile-avatar" />`;
+        } else {
+          avatarWrap.textContent = authState.username.slice(0, 1).toUpperCase();
+        }
+      } else {
+        guestActions.style.display = "flex";
+        userProfile.classList.remove("visible");
+        founderBadge.style.display = "none";
+      }
+
+      document.getElementById("actusForm").style.display = authState.canManageNews ? "grid" : "none";
+      document.getElementById("rulesForm").style.display = authState.canManageRules ? "grid" : "none";
+
+      document.getElementById("lock-try").style.display = authState.canAccessTry ? "none" : "grid";
+      document.getElementById("content-try").style.display = authState.canAccessTry ? "block" : "none";
+
+      document.getElementById("lock-try-gc").style.display = authState.canAccessTryGc ? "none" : "grid";
+      document.getElementById("content-try-gc").style.display = authState.canAccessTryGc ? "block" : "none";
+    }
+
+    function renderRules() {
+      document.getElementById("rulesDisplay").textContent = rulesText;
+      document.getElementById("rulesTextarea").value = rulesText;
     }
 
     function renderActus() {
@@ -440,10 +655,15 @@
       el.innerHTML = data.actus.length
         ? data.actus.map((a) => `
           <div class="card">
-            <p class="muted">${esc(a.date)}</p>
+            ${a.date ? `<p class="muted">${esc(a.date)}</p>` : ""}
             <h3>${esc(a.title)}</h3>
             <p class="muted">${esc(a.text)}</p>
-            <button class="del-btn" type="button" onclick="delItem('actus', '${a.id}')">Supprimer</button>
+            <div class="card-footer">
+              <button class="btn-seen" type="button" onclick="markSeen('${esc(a.id)}')">
+                👍 Vu (${Number(a.seenCount || 0)})
+              </button>
+              ${authState.canManageNews ? `<button class="del-btn" type="button" onclick="deleteActu('${esc(a.id)}')">Supprimer</button>` : ""}
+            </div>
           </div>
         `).join("")
         : `<p class="muted">Aucune actu pour le moment.</p>`;
@@ -457,34 +677,130 @@
           <div class="card">
             <h3>${esc(m.pseudo)}</h3>
             <p class="muted">${esc(m.info)}</p>
-            <button class="del-btn" type="button" onclick="delItem('${listKey}', '${m.id}')">Supprimer</button>
+            <button class="del-btn" type="button" onclick="delItem('${listKey}', '${esc(m.id)}')">Supprimer</button>
           </div>
         `).join("")
-        : `<p class="muted">Aucun membre dans ce roster.</p>`;
+        : `<p class="muted">Aucun joueur dans ce roster pour l'instant.</p>`;
     }
 
+    window.markSeen = async function (id) {
+      try {
+        const res = await fetch(`/api/news/${encodeURIComponent(id)}/seen`, {
+          method: "POST",
+          credentials: "same-origin"
+        });
+        if (res.ok) {
+          const json = await res.json();
+          const item = data.actus.find((x) => x.id === id);
+          if (item && typeof json.seenCount === "number") {
+            item.seenCount = json.seenCount;
+            saveData();
+            renderActus();
+          }
+          return;
+        }
+      } catch {
+        // Secours local
+      }
+      const item = data.actus.find((x) => x.id === id);
+      if (item) {
+        item.seenCount = Number(item.seenCount || 0) + 1;
+        saveData();
+        renderActus();
+      }
+    };
+
+    window.deleteActu = async function (id) {
+      if (!authState.canManageNews) return;
+      try {
+        await fetch(`/api/news/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+          credentials: "same-origin"
+        });
+      } catch {}
+      data.actus = data.actus.filter((x) => x.id !== id);
+      saveData();
+      renderActus();
+    };
+
     window.delItem = function (key, id) {
+      if (key === "tryRoster" && !authState.canAccessTry) return;
+      if (key === "tryGcRoster" && !authState.canAccessTryGc) return;
       data[key] = data[key].filter((x) => x.id !== id);
       saveData();
       renderAll();
     };
 
-    document.getElementById("actusForm").addEventListener("submit", (e) => {
+    document.getElementById("actusForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!authState.canManageNews) return;
+
+      const title = document.getElementById("actusTitle").value.trim();
+      const date = document.getElementById("actusDate").value.trim();
+      const text = document.getElementById("actusText").value.trim();
+      if (!title || !text) return;
+
+      try {
+        const res = await fetch("/api/news", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ title, content: text })
+        });
+        if (res.ok) {
+          const json = await res.json();
+          data.actus.unshift({
+            id: json.item?.id || String(Date.now()),
+            title,
+            date,
+            text,
+            seenCount: 0
+          });
+          saveData();
+          e.target.reset();
+          renderActus();
+          return;
+        }
+      } catch {}
+
       data.actus.unshift({
         id: String(Date.now()),
-        title: document.getElementById("actusTitle").value.trim(),
-        date: document.getElementById("actusDate").value.trim(),
-        text: document.getElementById("actusText").value.trim()
+        title,
+        date,
+        text,
+        seenCount: 0
       });
       saveData();
       e.target.reset();
       renderActus();
     });
 
+    document.getElementById("rulesForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!authState.canManageRules) return;
+
+      const nextRules = document.getElementById("rulesTextarea").value;
+      try {
+        const res = await fetch("/api/rules", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ content: nextRules })
+        });
+        if (res.ok) {
+          rulesText = nextRules;
+          renderRules();
+          return;
+        }
+      } catch {}
+
+      rulesText = nextRules;
+      renderRules();
+    });
+
     document.getElementById("tryForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      if (!authState.hasTryRole) return;
+      if (!authState.canAccessTry) return;
       data.tryRoster.unshift({
         id: String(Date.now()),
         pseudo: document.getElementById("tryPseudo").value.trim(),
@@ -497,7 +813,7 @@
 
     document.getElementById("tryGcForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      if (!authState.hasTryGcRole) return;
+      if (!authState.canAccessTryGc) return;
       data.tryGcRoster.unshift({
         id: String(Date.now()),
         pseudo: document.getElementById("tryGcPseudo").value.trim(),
@@ -509,6 +825,7 @@
     });
 
     function renderAll() {
+      renderRules();
       renderActus();
       renderRosterList("tryList", "tryRoster");
       renderRosterList("tryGcList", "tryGcRoster");
@@ -517,6 +834,8 @@
     renderAll();
     renderAuth();
     refreshAuth();
+    loadRulesFromServer();
+    loadNewsFromServer();
   </script>
 </body>
 </html>
