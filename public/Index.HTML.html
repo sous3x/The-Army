@@ -1,1415 +1,635 @@
-<!DOCTYPE html
+<!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>The Army — Hub Communautaire & Squad Planning</title>
-<meta name="description" content="Portail communautaire et planning d'équipe The Army : disponibilités Valorant & LoL, roster, actus, événements, recrutement, médias et partenaires.">
-<meta property="og:title" content="The Army — Hub Communautaire & Squad Planning">
-<meta property="og:description" content="Planning squad, roster, actualités, événements, règlement, recrutement, galerie médias et partenaires de The Army.">
-<meta property="og:type" content="website">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Army — Communauté & Planning</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #192232;
+      --text: #f3f6fb;
+      --muted: #9aa7bd;
+      --accent: #4f8cff;
+      --accent-hover: #3a76e8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(255, 255, 255, 0.1);
+      --radius: 12px;
+    }
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --bg: #070913;
-    --surface: rgba(19, 24, 41, 0.78);
-    --surface-hover: rgba(28, 36, 61, 0.9);
-    --card-bg: rgba(15, 20, 35, 0.8);
-    --line: rgba(255, 255, 255, 0.12); 
-    --line-active: rgba(255, 255, 255, 0.28);
-    --text: #f0f4f9;
-    --muted: #94a3b8;
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-    --accent-val: #ff4655;
-    --accent-lol: #c8aa6e;
-    --current-accent: var(--accent-val);
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
 
-    --present: #2ecc71;
-    --present-bg: rgba(46, 204, 113, 0.2);
-    --present-border: rgba(46, 204, 113, 0.5);
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
 
-    --absent: #ef4444;
-    --absent-bg: rgba(239, 68, 68, 0.2);
-    --absent-border: rgba(239, 68, 68, 0.5);
+    .header-top {
+      max-width: 1180px;
+      margin: 0 auto 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
 
-    --maybe: #f59e0b;
-    --maybe-bg: rgba(245, 158, 11, 0.2);
-    --maybe-border: rgba(245, 158, 11, 0.5);
-  }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
 
-  body.high-contrast {
-    --bg: #030408;
-    --surface: #0e1322;
-    --surface-hover: #172038;
-    --card-bg: #0a0e1a;
-    --line: rgba(255, 255, 255, 0.26);
-    --line-active: #ffffff;
-    --text: #ffffff;
-    --muted: #cbd5e1;
-  }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
 
-  * { box-sizing: border-box; }
+    input, select, textarea, button {
+      font: inherit;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
 
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Inter', sans-serif;
-    padding: 20px 14px 64px;
-    min-height: 100vh;
-    background-image:
-      radial-gradient(circle at 10% 10%, rgba(255, 70, 85, 0.2) 0%, transparent 45%),
-      radial-gradient(circle at 90% 20%, rgba(168, 85, 247, 0.22) 0%, transparent 45%),
-      radial-gradient(circle at 50% 80%, rgba(56, 189, 248, 0.18) 0%, transparent 50%),
-      radial-gradient(circle at 80% 85%, rgba(200, 170, 110, 0.16) 0%, transparent 40%);
-    background-attachment: fixed;
-    line-height: 1.5;
-  }
+    input::placeholder, textarea::placeholder {
+      color: var(--muted);
+    }
 
-  .wrap { max-width: 1280px; margin: 0 auto; }
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      border-color: transparent;
+      font-weight: 600;
+      transition: background 0.15s ease;
+    }
 
-  header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    margin-bottom: 14px;
-    flex-wrap: wrap;
-    gap: 14px;
-  }
-  .eyebrow {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    letter-spacing: .15em;
-    color: var(--current-accent);
-    text-transform: uppercase;
-    margin: 0 0 4px;
-    font-weight: 600;
-  }
-  h1 {
-    font-family: 'Oswald', sans-serif;
-    font-size: 36px;
-    margin: 0;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    line-height: 1;
-    text-shadow: 0 0 25px rgba(0,0,0,0.6);
-  }
+    button:hover {
+      background: var(--accent-hover);
+    }
 
-  .header-controls {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
+    button.secondary {
+      background: var(--panel-2);
+      border-color: var(--border);
+    }
 
-  .game-tabs, .site-nav, .utility-bar {
-    display: flex;
-    background: var(--surface);
-    padding: 4px;
-    border-radius: 12px;
-    border: 1px solid var(--line);
-    gap: 4px;
-    backdrop-filter: blur(12px);
-    flex-wrap: wrap;
-  }
+    button.secondary:hover {
+      background: #233046;
+    }
 
-  .site-nav {
-    margin-bottom: 12px;
-    justify-content: space-between;
-    align-items: center;
-    padding: 6px;
-  }
+    nav {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
 
-  .utility-bar {
-    margin-bottom: 16px;
-    padding: 8px 10px;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+    }
 
-  .nav-links {
-    display: flex;
-    gap: 4px;
-    flex-wrap: wrap;
-    align-items: center;
-  }
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
 
-  .nav-btn, .btn-small {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    padding: 7px 11px;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--muted);
-    border: 1px solid transparent;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    font-weight: 600;
-  }
-  .nav-btn:hover, .btn-small:hover {
-    color: var(--text);
-    background: rgba(255,255,255,0.06);
-  }
-  .nav-btn.active {
-    background: rgba(255,255,255,0.12);
-    color: var(--text);
-    border-color: var(--current-accent);
-  }
-  .nav-btn.locked {
-    opacity: 0.5;
-    border-style: dashed;
-    border-color: var(--line);
-  }
-  .btn-small {
-    border-color: var(--line);
-    color: var(--text);
-  }
+    main {
+      max-width: 1180px;
+      margin: 24px auto;
+      padding: 0 24px 48px;
+    }
 
-  .role-badge {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    padding: 6px 10px;
-    border-radius: 8px;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid var(--line);
-    color: var(--text);
-  }
-  .role-badge.has-squad {
-    border-color: var(--present);
-    color: var(--present);
-    background: var(--present-bg);
-  }
+    .section {
+      display: none;
+    }
 
-  .tab-btn {
-    font-family: 'Oswald', sans-serif;
-    font-size: 15px;
-    padding: 8px 18px;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--muted);
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-  }
-  .tab-btn:hover { color: var(--text); }
-  .tab-btn.active[data-game="valorant"] {
-    background: var(--accent-val);
-    color: #fff;
-    box-shadow: 0 0 20px rgba(255, 70, 85, 0.5);
-  }
-  .tab-btn.active[data-game="lol"] {
-    background: var(--accent-lol);
-    color: #0b1118;
-    font-weight: 700;
-    box-shadow: 0 0 20px rgba(200, 170, 110, 0.5);
-  }
+    .section.active {
+      display: block;
+    }
 
-  .banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-left: 4px solid var(--current-accent);
-    border-radius: 10px;
-    padding: 12px 16px;
-    margin-bottom: 18px;
-    font-size: 13px;
-    color: var(--muted);
-    backdrop-filter: blur(12px);
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .status-dot {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--present);
-    margin-right: 8px;
-    box-shadow: 0 0 10px var(--present);
-  }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
 
-  .discord-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: #5865f2;
-    border: 1px solid rgba(255,255,255,0.2);
-    color: #fff;
-    padding: 10px 18px;
-    border-radius: 10px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    text-decoration: none;
-    transition: all 0.2s ease;
-  }
-  .discord-cta:hover {
-    background: #4752c4;
-    transform: translateY(-1px);
-  }
-  .discord-cta.secondary {
-    background: rgba(88, 101, 242, 0.2);
-    border-color: rgba(88, 101, 242, 0.6);
-  }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
 
-  .auth-gate {
-    max-width: 540px;
-    margin: 48px auto;
-    background: var(--card-bg);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 28px;
-    text-align: center;
-    backdrop-filter: blur(16px);
-  }
+    .card h3 {
+      margin-bottom: 8px;
+      font-size: 1.05rem;
+    }
 
-  .page-section { display: none; }
-  .page-section.active { display: block; }
+    .muted {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
 
-  .squad-section, .panel-box {
-    background: var(--card-bg);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 18px;
-    margin-bottom: 20px;
-    backdrop-filter: blur(16px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-  }
-  .squad-header, .panel-header {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    color: var(--muted);
-    text-transform: uppercase;
-    margin-bottom: 12px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .panel-title {
-    font-family: 'Oswald', sans-serif;
-    font-size: 22px;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    margin: 0 0 14px;
-    color: var(--text);
-  }
+    .form-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 20px;
+      display: grid;
+      gap: 12px;
+    }
 
-  .squad-top-bar, .inline-form, .search-controls {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 12px;
-    flex-wrap: wrap;
-  }
-  .squad-form {
-    display: flex;
-    gap: 10px;
-    flex-grow: 1;
-    max-width: 450px;
-  }
-  .squad-input, .field-input, .field-select {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    color: var(--text);
-    padding: 9px 13px;
-    border-radius: 8px;
-    font-size: 13px;
-    outline: none;
-  }
-  .squad-input { flex-grow: 1; font-size: 14px; }
-  .squad-input:focus, .field-input:focus, .field-select:focus {
-    border-color: var(--current-accent);
-  }
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
 
-  .btn-add {
-    background: var(--current-accent);
-    color: #0b0f17;
-    border: none;
-    padding: 9px 16px;
-    border-radius: 8px;
-    font-weight: 700;
-    font-size: 13px;
-    cursor: pointer;
-    transition: transform 0.1s ease;
-  }
-  .btn-add:active { transform: scale(0.97); }
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(79, 140, 255, 0.16);
+      color: #9ec0ff;
+      margin-bottom: 8px;
+    }
 
-  .btn-summary {
-    background: var(--surface);
-    border: 1px solid var(--current-accent);
-    color: var(--text);
-    padding: 9px 15px;
-    border-radius: 8px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    transition: all 0.2s ease;
-  }
-  .btn-summary:hover {
-    background: var(--current-accent);
-    color: #0b0f17;
-    box-shadow: 0 0 15px var(--current-accent);
-  }
+    .notice {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--warn);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: grid;
+      gap: 12px;
+    }
 
-  .squad-profiles-grid {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 12px;
-  }
-  .profile-card {
-    background: var(--surface);
-    border: 2px solid var(--line);
-    padding: 10px 14px;
-    border-radius: 10px;
-    font-size: 13px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    cursor: pointer;
-    user-select: none;
-    transition: all 0.2s ease;
-    font-weight: 600;
-    min-width: 130px;
-  }
-  .profile-card:hover {
-    border-color: var(--line-active);
-    background: var(--surface-hover);
-    transform: translateY(-2px);
-  }
-  .profile-card.selected-user {
-    background: var(--current-accent);
-    color: #0b0f17;
-    border-color: var(--current-accent);
-    box-shadow: 0 4px 18px var(--current-accent);
-  }
-  .profile-remove {
-    background: none;
-    border: none;
-    color: inherit;
-    opacity: 0.65;
-    cursor: pointer;
-    font-size: 15px;
-    padding: 2px 5px;
-    border-radius: 4px;
-  }
-  .profile-remove:hover {
-    opacity: 1;
-    background: rgba(0, 0, 0, 0.2);
-  }
+    .status-pill {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
 
-  .active-user-bar {
-    padding: 8px 12px;
-    background: rgba(255,255,255,0.04);
-    border-radius: 8px;
-    border: 1px dashed var(--line);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 12px;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .active-user-name {
-    font-family: 'JetBrains Mono', monospace;
-    color: var(--current-accent);
-    font-weight: 700;
-  }
+    .delete-btn {
+      margin-top: 12px;
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 5px 10px;
+      font-size: 0.82rem;
+    }
 
-  .days-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 14px;
-  }
-  .day-card {
-    background: var(--card-bg);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    backdrop-filter: blur(12px);
-    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-  }
-  .day-header {
-    background: var(--surface);
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--line);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .day-title {
-    font-family: 'Oswald', sans-serif;
-    font-size: 16px;
-    letter-spacing: 0.03em;
-  }
-  .day-date {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    color: var(--current-accent);
-    margin-left: 6px;
-  }
-  .btn-add-slot {
-    background: transparent;
-    border: 1px dashed var(--line);
-    color: var(--muted);
-    font-size: 10px;
-    padding: 3px 6px;
-    border-radius: 5px;
-    cursor: pointer;
-    font-family: 'JetBrains Mono', monospace;
-  }
-  .btn-add-slot:hover { border-color: var(--current-accent); color: var(--text); }
-
-  .day-body {
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    flex-grow: 1;
-  }
-
-  .slot-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 10px;
-  }
-  .slot-title-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
-    padding-bottom: 4px;
-    border-bottom: 1px dashed var(--line);
-  }
-  .slot-title-input {
-    background: transparent;
-    border: none;
-    color: var(--text);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
-    font-weight: 600;
-    width: 80%;
-    outline: none;
-  }
-  .btn-del-slot {
-    background: none;
-    border: none;
-    color: var(--muted);
-    cursor: pointer;
-    font-size: 14px;
-  }
-  .btn-del-slot:hover { color: var(--absent); }
-
-  .quick-vote-box { margin-bottom: 8px; }
-  .quick-vote-btn {
-    width: 100%;
-    padding: 8px 12px;
-    border-radius: 6px;
-    border: 1px solid var(--current-accent);
-    background: rgba(255,255,255,0.03);
-    color: var(--text);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    transition: all 0.2s ease;
-  }
-  .quick-vote-btn:hover { background: var(--surface-hover); }
-  .quick-vote-btn.is-present { background: var(--present-bg); border-color: var(--present-border); color: var(--present); }
-  .quick-vote-btn.is-absent { background: var(--absent-bg); border-color: var(--absent-border); color: var(--absent); }
-  .quick-vote-btn.is-maybe { background: var(--maybe-bg); border-color: var(--maybe-border); color: var(--maybe); }
-
-  .voters-summary {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 4px;
-  }
-  .mini-badge {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background: var(--card-bg);
-    color: var(--muted);
-    border: 1px solid transparent;
-  }
-  .mini-badge.is-present { background: var(--present-bg); color: var(--present); border-color: var(--present-border); }
-  .mini-badge.is-absent { background: var(--absent-bg); color: var(--absent); border-color: var(--absent-border); }
-  .mini-badge.is-maybe { background: var(--maybe-bg); color: var(--maybe); border-color: var(--maybe-border); }
-
-  .cards-grid-2 {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 14px;
-  }
-  .cards-grid-3 {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-    gap: 14px;
-  }
-  .info-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .tag-pill {
-    display: inline-block;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: rgba(255,255,255,0.08);
-    color: var(--current-accent);
-    border: 1px solid rgba(255,255,255,0.14);
-    width: fit-content;
-  }
-  .rules-list {
-    margin: 0;
-    padding-left: 18px;
-    color: var(--muted);
-    font-size: 13px;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-  }
-  .rules-list strong { color: var(--text); }
-
-  .search-results-box {
-    margin-top: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .legend {
-    display: flex;
-    gap: 16px;
-    margin-top: 22px;
-    font-size: 12px;
-    color: var(--muted);
-    flex-wrap: wrap;
-  }
-  .legend-item { display: flex; align-items: center; gap: 6px; }
-  .badge { width: 10px; height: 10px; border-radius: 3px; }
-
-  .modal-overlay {
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0, 0, 0, 0.8);
-    backdrop-filter: blur(8px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
-  }
-  .modal-overlay.active {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .modal-box {
-    background: #111726;
-    border: 1px solid var(--line-active);
-    border-radius: 16px;
-    padding: 24px;
-    max-width: 440px;
-    width: 90%;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
-    text-align: center;
-  }
-  .modal-box.large {
-    max-width: 800px;
-    text-align: left;
-    max-height: 85vh;
-    display: flex;
-    flex-direction: column;
-  }
-  .modal-title {
-    font-family: 'Oswald', sans-serif;
-    font-size: 22px;
-    margin-bottom: 8px;
-    text-transform: uppercase;
-  }
-  .modal-text {
-    font-size: 14px;
-    color: var(--muted);
-    margin-bottom: 16px;
-  }
-  .modal-actions {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-  }
-  .btn-modal-cancel {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    color: var(--text);
-    padding: 10px 18px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 600;
-  }
-  .btn-modal-confirm {
-    background: var(--absent);
-    border: none;
-    color: #fff;
-    padding: 10px 18px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 700;
-  }
-
-  .summary-content {
-    overflow-y: auto;
-    margin: 16px 0;
-    padding-right: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .summary-day-block {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 12px 16px;
-  }
-  .summary-day-title {
-    font-family: 'Oswald', sans-serif;
-    font-size: 16px;
-    color: var(--current-accent);
-    margin-bottom: 8px;
-    border-bottom: 1px solid var(--line);
-    padding-bottom: 4px;
-  }
-  .summary-slot-item {
-    margin-bottom: 8px;
-    font-size: 13px;
-  }
-  .summary-slot-name {
-    font-family: 'JetBrains Mono', monospace;
-    font-weight: 600;
-    color: var(--text);
-    margin-bottom: 4px;
-  }
-</style>
+    .delete-btn:hover {
+      background: rgba(239, 68, 68, 0.28);
+    }
+  </style>
 </head>
 <body>
-
-<div class="wrap">
   <header>
-    <div>
-      <p class="eyebrow" id="weekBadge">Hub Communautaire</p>
-      <h1 id="titleHeader">THE ARMY</h1>
-    </div>
-
-    <div class="header-controls">
-      <div class="game-tabs">
-        <button class="tab-btn active" data-game="valorant">Valorant</button>
-        <button class="tab-btn" data-game="lol">League of Legends</button>
+    <div class="header-top">
+      <div class="brand">
+        <span>🪖 The Army</span>
+      </div>
+      <div class="controls">
+        <input type="search" id="searchInput" placeholder="Rechercher..." />
+        <span class="status-pill" id="authStatus">Accès public activé</span>
+        <button class="secondary" id="discordLoginBtn" type="button">Connexion Discord</button>
       </div>
     </div>
+    <nav id="tabsNav">
+      <button class="tab-btn active" data-tab="roster" type="button">Roster & Équipe</button>
+      <button class="tab-btn" data-tab="actus" type="button">Actus & Évents</button>
+      <button class="tab-btn" data-tab="medias" type="button">Médias & Partenaires</button>
+      <button class="tab-btn" data-tab="regles" type="button">Règles & Recrutement</button>
+      <button class="tab-btn" data-tab="discord" type="button">Discord</button>
+      <button class="tab-btn" data-tab="planning" type="button">Planning (Rôle)</button>
+    </nav>
   </header>
 
-  <div class="auth-gate" id="authGate">
-    <p class="eyebrow">Connexion requise</p>
-    <h2 class="panel-title">Accéder au site The Army</h2>
-    <p class="modal-text" id="authStatusText">
-      Connecte-toi avec ton compte Discord pour accéder au site. Si tu possèdes le rôle Planning sur le serveur, l'onglet Planning sera également débloqué.
-    </p>
-    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-      <a class="discord-cta" id="btnDiscordLogin" href="/api/auth/discord">💬 Se connecter avec Discord</a>
-      <a class="discord-cta secondary" id="btnJoinServerGate" href="https://discord.com" target="_blank" rel="noopener noreferrer">🚀 Rejoindre le Discord</a>
-    </div>
-  </div>
+  <main>
+    <!-- ROSTER -->
+    <section class="section active" id="tab-roster">
+      <h2>Roster & Équipe</h2>
+      <p class="muted">Accès libre : ajoute ou filtre les membres et joueurs de la communauté.</p>
 
-  <div id="siteApp" style="display:none;">
-    <nav class="site-nav" aria-label="Navigation principale du site">
-      <div class="nav-links">
-        <button class="nav-btn locked" id="navPlanningBtn" data-page="planning">🔒 Planning</button>
-        <button class="nav-btn active" data-page="roster">🛡️ Roster & Équipe</button>
-        <button class="nav-btn" data-page="actus">📣 Actus & Évents</button>
-        <button class="nav-btn" data-page="medias">🎬 Médias & Partenaires</button>
-        <button class="nav-btn" data-page="infos">📜 Règles & Recrutement</button>
-        <button class="nav-btn" data-page="discord">💬 Discord</button>
-      </div>
-
-      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-        <span class="role-badge" id="currentRoleBadge">Connecté</span>
-        <button class="btn-small" id="btnLogoutDiscord" type="button">Déconnexion</button>
-        <button class="btn-small" id="btnToggleContrast" type="button" title="Basculer le mode sombre haut contraste">
-          🌓 Contraste : Standard
-        </button>
-      </div>
-    </nav>
-
-    <div class="utility-bar">
-      <div class="search-controls" style="margin-bottom:0; flex:1; min-width:240px;">
-        <input type="text" id="globalSearch" class="field-input" placeholder="🔍 Rechercher un joueur, rôle, actu, événement, média ou partenaire..." style="flex:1; min-width:200px;">
-        <select id="filterCategory" class="field-select">
-          <option value="all">Tout filtrer</option>
-          <option value="roster">Roster & Équipe</option>
-          <option value="actus">Actus & Évents</option>
-          <option value="medias">Médias</option>
-          <option value="partners">Partenaires</option>
-        </select>
-      </div>
-      <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted);">Optimisé mobile & rapide</span>
-    </div>
-
-    <div class="search-results-box" id="searchResultsBox" style="display:none; margin-bottom:18px;"></div>
-
-    <div class="banner">
-      <div>
-        <span class="status-dot"></span>
-        <span id="syncText">Synchronisé en direct avec ta squad.</span>
-      </div>
-      <span style="font-size:11px; opacity:0.85;">🔄 Réinitialisation auto chaque lundi</span>
-    </div>
-
-    <section class="page-section" id="page-planning">
-      <div id="planningLockedNotice" class="panel-box" style="text-align:center;">
-        <h2 class="panel-title">🔒 Accès réservé au rôle Planning</h2>
-        <p style="color:var(--muted); font-size:13px;">
-          Ton compte Discord est connecté, mais tu n'as pas le rôle requis sur le serveur pour accéder à la partie <strong>Planning</strong>.
-        </p>
-      </div>
-
-      <div id="planningProtectedContent" style="display:none;">
-        <div class="squad-section">
-          <div class="squad-header">
-            <span>1. Clique sur ton profil pour cocher tes dispos</span>
-            <span style="font-size:11px;">Squad active</span>
-          </div>
-
-          <div class="squad-top-bar">
-            <div class="squad-form">
-              <input type="text" id="inputName" class="squad-input" placeholder="Nouveau joueur (ex: Abdel)" maxlength="16">
-              <button id="btnAddPlayer" class="btn-add">Ajouter</button>
-            </div>
-
-            <button class="btn-summary" id="btnOpenSummary">
-              <span>📊 Voir les dispos de tout le monde</span>
-            </button>
-          </div>
-
-          <div class="squad-profiles-grid" id="squadList"></div>
-
-          <div class="active-user-bar">
-            <span>Profil actif : <span class="active-user-name" id="activeUserName">Aucun (Clique sur ton prénom ci-dessus)</span></span>
-            <span style="font-size:11px; color:var(--muted);">Tes choix s'appliqueront directement</span>
-          </div>
-        </div>
-
-        <div class="days-grid" id="daysGrid"></div>
-
-        <div class="legend">
-          <div class="legend-item"><span class="badge" style="background:var(--present)"></span> Disponible (✓)</div>
-          <div class="legend-item"><span class="badge" style="background:var(--absent)"></span> Absent (✕)</div>
-          <div class="legend-item"><span class="badge" style="background:var(--maybe)"></span> Pas sûr (?)</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="page-section active" id="page-roster">
-      <div class="panel-box">
-        <div class="panel-header">
-          <span>Fiches membres, joueurs & staff</span>
-          <span>Roster The Army</span>
-        </div>
-        <h2 class="panel-title">Roster & Équipe</h2>
-
-        <div class="inline-form">
-          <input type="text" id="rosterPseudo" class="field-input" placeholder="Pseudo / Prénom" maxlength="20">
-          <input type="text" id="rosterRole" class="field-input" placeholder="Rôle (ex: IGL, Duelist, Staff)" maxlength="30">
-          <select id="rosterGame" class="field-select">
+      <form class="form-box" id="rosterForm">
+        <div class="form-row">
+          <input type="text" id="rosterName" placeholder="Pseudo / Nom" required />
+          <input type="text" id="rosterRole" placeholder="Rôle (ex: Capitaine, Duelist, Mid)" required />
+          <select id="rosterGame">
             <option value="Valorant">Valorant</option>
-            <option value="League of Legends">League of Legends</option>
+            <option value="LoL">LoL</option>
             <option value="Staff / Communauté">Staff / Communauté</option>
           </select>
-          <input type="text" id="rosterNote" class="field-input" placeholder="Stats / Rang / Réseau (optionnel)" maxlength="40">
-          <button id="btnAddRoster" class="btn-add">+ Ajouter</button>
         </div>
+        <button type="submit">Ajouter au roster</button>
+      </form>
 
-        <div class="cards-grid-3" id="rosterGrid"></div>
-      </div>
+      <div class="grid" id="rosterList"></div>
     </section>
 
-    <section class="page-section" id="page-actus">
-      <div class="panel-box">
-        <div class="panel-header">
-          <span>Annonces, patch notes, tournois & calendrier</span>
-          <span>Fil communautaire</span>
-        </div>
-        <h2 class="panel-title">Actualités & Événements</h2>
+    <!-- ACTUS -->
+    <section class="section" id="tab-actus">
+      <h2>Actus & Évents</h2>
+      <p class="muted">Publie les annonces, tournois et événements de The Army.</p>
 
-        <div class="inline-form">
-          <input type="text" id="newsTitle" class="field-input" placeholder="Titre (ex: Tournoi interne / Patch)" maxlength="60" style="flex:1; min-width:200px;">
-          <select id="newsType" class="field-select">
-            <option value="Annonce">Annonce</option>
-            <option value="Patch Note">Patch Note</option>
-            <option value="Événement">Événement</option>
-            <option value="Tournoi / Calendrier">Tournoi / Calendrier</option>
-          </select>
-          <input type="text" id="newsDate" class="field-input" placeholder="Date / Heure (ex: Sam 21h)" maxlength="35">
-          <input type="text" id="newsDesc" class="field-input" placeholder="Détails, règles ou infos..." maxlength="160" style="flex:1.5; min-width:220px;">
-          <button id="btnAddNews" class="btn-add">Publier</button>
+      <form class="form-box" id="actusForm">
+        <div class="form-row">
+          <input type="text" id="actusTitle" placeholder="Titre de l'annonce" required />
+          <input type="text" id="actusDate" placeholder="Date (ex: 12/12/2026)" required />
         </div>
+        <textarea id="actusBody" rows="3" placeholder="Détails de l'actualité ou de l'événement..." required></textarea>
+        <button type="submit">Publier l'annonce</button>
+      </form>
 
-        <div class="cards-grid-2" id="newsGrid"></div>
-      </div>
+      <div class="grid" id="actusList"></div>
     </section>
 
-    <section class="page-section" id="page-medias">
-      <div class="panel-box">
-        <div class="panel-header">
-          <span>Clips, captures & moments forts</span>
-          <span>Galerie Médias</span>
+    <!-- MEDIAS -->
+    <section class="section" id="tab-medias">
+      <h2>Médias & Partenaires</h2>
+      <p class="muted">Clips, streams, réseaux et partenaires de la communauté.</p>
+
+      <form class="form-box" id="mediasForm">
+        <div class="form-row">
+          <input type="text" id="mediaTitle" placeholder="Titre du clip / partenaire" required />
+          <input type="url" id="mediaUrl" placeholder="https://..." required />
         </div>
-        <h2 class="panel-title">Galerie Médias</h2>
+        <input type="text" id="mediaDesc" placeholder="Courte description" />
+        <button type="submit">Ajouter</button>
+      </form>
 
-        <div class="inline-form">
-          <input type="text" id="mediaTitle" class="field-input" placeholder="Titre du clip ou screenshot" maxlength="50">
-          <input type="text" id="mediaTag" class="field-input" placeholder="Jeu / Catégorie (ex: Valorant, Clutch)" maxlength="25">
-          <input type="text" id="mediaUrl" class="field-input" placeholder="Lien clip / vidéo / image (https://...)" maxlength="120" style="flex:1; min-width:200px;">
-          <button id="btnAddMedia" class="btn-add">+ Ajouter média</button>
-        </div>
-
-        <div class="cards-grid-3" id="mediaGrid"></div>
-      </div>
-
-      <div class="panel-box">
-        <div class="panel-header">
-          <span>Soutiens, sponsors & créateurs de contenu</span>
-          <span>Partenaires</span>
-        </div>
-        <h2 class="panel-title">Partenaires, Sponsors & Créateurs</h2>
-
-        <div class="inline-form">
-          <input type="text" id="partnerName" class="field-input" placeholder="Nom du partenaire ou créateur" maxlength="40">
-          <select id="partnerType" class="field-select">
-            <option value="Partenaire">Partenaire</option>
-            <option value="Sponsor">Sponsor</option>
-            <option value="Créateur">Créateur</option>
-          </select>
-          <input type="text" id="partnerDesc" class="field-input" placeholder="Ce qu'il apporte / lien" maxlength="100" style="flex:1; min-width:200px;">
-          <button id="btnAddPartner" class="btn-add">+ Ajouter</button>
-        </div>
-
-        <div class="cards-grid-3" id="partnersGrid"></div>
-      </div>
+      <div class="grid" id="mediasList"></div>
     </section>
 
-    <section class="page-section" id="page-infos">
-      <div class="cards-grid-2">
-        <div class="panel-box" style="margin-bottom:0;">
-          <div class="panel-header">
-            <span>Charte & FAQ</span>
-            <span>Infos clés</span>
-          </div>
-          <h2 class="panel-title">Règlement & Infos clés</h2>
-          <ul class="rules-list">
-            <li><strong>Respect & Fair-play :</strong> aucune toxicité, insulte ou comportement nuisible en vocal ou en jeu.</li>
-            <li><strong>Ponctualité :</strong> mets à jour tes disponibilités dès que possible sur le planning.</li>
-            <li><strong>Décisions collectives :</strong> les horaires, événements et idées passent par les sondages Discord.</li>
-            <li><strong>FAQ :</strong> besoin d'aide, d'un rôle ou d'un souci de modération ? Ouvre un ticket sur Discord.</li>
-          </ul>
+    <!-- REGLES & RECRUTEMENT -->
+    <section class="section" id="tab-regles">
+      <h2>Règles & Recrutement</h2>
+      <div class="grid">
+        <div class="card">
+          <span class="badge">Règlement</span>
+          <h3>Esprit communautaire</h3>
+          <p class="muted">Respect mutuel, fair-play en match et entraide entre membres. Aucun propos toxique ou spam ne sera toléré.</p>
         </div>
-
-        <div class="panel-box" style="margin-bottom:0;">
-          <div class="panel-header">
-            <span>Rejoindre la team / le staff</span>
-            <span>Recrutement</span>
-          </div>
-          <h2 class="panel-title">Recrutement & Candidatures</h2>
-          <div class="inline-form">
-            <input type="text" id="appPseudo" class="field-input" placeholder="Ton pseudo" maxlength="25">
-            <select id="appRole" class="field-select">
-              <option value="Joueur Squad">Joueur Squad</option>
-              <option value="Staff / Modération">Staff / Modération</option>
-              <option value="Créateur / Clippeur">Créateur / Clippeur</option>
-            </select>
-            <input type="text" id="appInfo" class="field-input" placeholder="Dispos / motiv / discord" maxlength="90" style="flex:1; min-width:160px;">
-            <button id="btnAddApp" class="btn-add">Envoyer</button>
-          </div>
-          <div class="cards-grid-3" style="grid-template-columns:1fr;" id="appsGrid"></div>
+        <div class="card">
+          <span class="badge">Recrutement</span>
+          <h3>Rejoindre The Army</h3>
+          <p class="muted">Tu souhaites jouer ou aider sur le projet ? Présente-toi sur Discord et indique ton jeu, ton niveau et tes disponibilités.</p>
         </div>
       </div>
     </section>
 
-    <section class="page-section" id="page-discord">
-      <div class="panel-box">
-        <div class="panel-header">
-          <span>Communauté, sondages, vocaux & tickets</span>
-          <span>Serveur Discord</span>
+    <!-- DISCORD -->
+    <section class="section" id="tab-discord">
+      <h2>Serveur & Bot Discord</h2>
+      <div class="grid">
+        <div class="card">
+          <span class="badge">Bot de rappel</span>
+          <h3>Rappels automatiques du lundi</h3>
+          <p class="muted">Chaque lundi à 08:00, le bot envoie un rappel en MP aux membres ayant le rôle <strong>Planning</strong> avec le bouton <strong>✅ C'est fait !</strong> et publie le rapport dans le salon de logs.</p>
         </div>
-        <h2 class="panel-title">Intégration Discord</h2>
-        <p style="color:var(--muted); font-size:13px; margin-top:0;">
-          Rejoins le serveur Discord de <strong>The Army</strong> pour voter dans les salons de sondage, retrouver la squad en vocal, suivre les annonces et ouvrir un ticket.
+        <div class="card">
+          <span class="badge">Commandes</span>
+          <h3>Commandes disponibles</h3>
+          <p class="muted"><strong>!ping</strong> : vérifie si le bot est en ligne.<br /><strong>!test-rappel</strong> : envoie un MP de test à toi seul.<br /><strong>!rappel</strong> : lance le rappel à tous les membres du rôle Planning.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLANNING (PROTÉGÉ PAR LE RÔLE DISCORD) -->
+    <section class="section" id="tab-planning">
+      <h2>Planning (Accès réservé au rôle Planning)</h2>
+      <div id="planningGate" class="notice">
+        <h3>Vérification du rôle Discord requise</h3>
+        <p class="muted" id="planningGateMessage">
+          Cet onglet est réservé aux membres possédant le rôle <strong>Planning</strong> sur le serveur Discord The Army. Les autres sections du site restent accessibles librement.
         </p>
-
-        <div class="inline-form" style="justify-content:flex-start;">
-          <a class="discord-cta secondary" id="discordInviteLink" href="https://discord.com" target="_blank" rel="noopener noreferrer">
-            🚀 Rejoindre le Discord
-          </a>
-          <button class="btn-small" id="btnCopyInvite" type="button">
-            📋 Copier le lien <span id="copyFeedback"></span>
-          </button>
-          <input type="text" id="discordServerIdInput" class="field-input" placeholder="ID serveur Discord (optionnel pour widget)" style="max-width:260px;">
-          <button class="btn-small" id="btnLoadWidget" type="button">Charger widget</button>
+        <div>
+          <button id="planningLoginBtn" type="button">Se connecter avec Discord</button>
         </div>
+      </div>
 
-        <div id="discordWidgetContainer" style="margin-top:12px;">
-          <div class="info-card">
-            <strong>Espaces clés du Discord</strong>
-            <span style="font-size:12px; color:var(--muted);">• <strong>Sondages :</strong> votes communauté & horaires squad</span>
-            <span style="font-size:12px; color:var(--muted);">• <strong>Roster & Staff :</strong> coordination, stratégies & modération</span>
-            <span style="font-size:12px; color:var(--muted);">• <strong>Tickets :</strong> candidatures, support & partenariats</span>
+      <div id="planningContent" style="display: none;">
+        <p class="muted">Accès validé : organise ici le planning hebdomadaire de l'équipe.</p>
+        <form class="form-box" id="planningForm">
+          <div class="form-row">
+            <input type="text" id="planningDay" placeholder="Jour / Créneau (ex: Lundi 20h30)" required />
+            <input type="text" id="planningTask" placeholder="Session / Entraînement / Match" required />
+            <input type="text" id="planningOwner" placeholder="Responsable / Joueurs" required />
           </div>
-        </div>
+          <button type="submit">Ajouter au planning</button>
+        </form>
+        <div class="grid" id="planningList"></div>
       </div>
     </section>
-  </div>
-</div>
+  </main>
 
-<div class="modal-overlay" id="confirmModal">
-  <div class="modal-box">
-    <div class="modal-title">Supprimer du planning ?</div>
-    <div class="modal-text" id="modalText">Voulez-vous vraiment supprimer ce joueur ?</div>
-    <div class="modal-actions">
-      <button class="btn-modal-cancel" id="btnCancelDelete">Annuler</button>
-      <button class="btn-modal-confirm" id="btnConfirmDelete">Supprimer</button>
-    </div>
-  </div>
-</div>
+  <script>
+    const STORAGE_KEY = "the_army_site_data_v1";
+    const defaultData = {
+      roster: [
+        { id: "1", name: "Commandant", role: "Lead / Organisation", game: "Staff / Communauté" }
+      ],
+      actus: [
+        { id: "1", title: "Nouvelle organisation du site & du bot", date: "06/12/2026", body: "Accès libre aux pages communautaires et rappel de planning automatisé chaque lundi." }
+      ],
+      medias: [
+        { id: "1", title: "Chaîne / Clips The Army", url: "https://discord.com", desc: "Retrouve les moments forts et annonces de la communauté." }
+      ],
+      planning: [
+        { id: "1", day: "Lundi 08:00", task: "Rappel automatique de mise à jour du planning", owner: "Bot The Army" }
+      ]
+    };
 
-<div class="modal-overlay" id="summaryModal">
-  <div class="modal-box large">
-    <div class="modal-title">📊 Vue d'ensemble des disponibilités</div>
-    <div class="summary-content" id="summaryContent"></div>
-    <div class="modal-actions" style="justify-content:flex-end;">
-      <button class="btn-modal-cancel" id="btnCloseSummary">Fermer</button>
-    </div>
-  </div>
-</div>
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultData);
+        const parsed = JSON.parse(raw);
+        return {
+          roster: Array.isArray(parsed.roster) ? parsed.roster : defaultData.roster,
+          actus: Array.isArray(parsed.actus) ? parsed.actus : defaultData.actus,
+          medias: Array.isArray(parsed.medias) ? parsed.medias : defaultData.medias,
+          planning: Array.isArray(parsed.planning) ? parsed.planning : defaultData.planning
+        };
+      } catch {
+        return structuredClone(defaultData);
+      }
+    }
 
-<script>
-  const state = {
-    game: 'valorant',
-    page: 'roster',
-    authenticated: false,
-    hasPlanningRole: false,
-    players: [],
-    activePlayer: null,
-    days: [
-      { name: 'Lundi', date: '', slots: [{ title: 'Soirée 20h30', votes: {} }] },
-      { name: 'Mardi', date: '', slots: [{ title: 'Soirée 20h30', votes: {} }] },
-      { name: 'Mercredi', date: '', slots: [{ title: 'Soirée 20h30', votes: {} }] },
-      { name: 'Jeudi', date: '', slots: [{ title: 'Soirée 20h30', votes: {} }] },
-      { name: 'Vendredi', date: '', slots: [{ title: 'Soirée 21h00', votes: {} }] },
-      { name: 'Samedi', date: '', slots: [{ title: 'Session 16h00', votes: {} }] },
-      { name: 'Dimanche', date: '', slots: [{ title: 'Session 16h00', votes: {} }] }
-    ],
-    roster: [],
-    news: [],
-    media: [],
-    partners: [],
-    apps: []
-  };
+    let state = loadData();
+    let currentQuery = "";
+    let userAuth = { authenticated: false, hasPlanningRole: false, username: null };
 
-  function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
 
-  function applyGameTheme(game) {
-    state.game = game;
-    document.documentElement.style.setProperty(
-      '--current-accent',
-      game === 'lol' ? 'var(--accent-lol)' : 'var(--accent-val)'
-    );
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.game === game);
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function matchesQuery(text) {
+      if (!currentQuery.trim()) return true;
+      return String(text ?? "").toLowerCase().includes(currentQuery.trim().toLowerCase());
+    }
+
+    // Navigation entre onglets
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        document.querySelectorAll(".section").forEach((sec) => sec.classList.remove("active"));
+        const target = document.getElementById(`tab-${tab}`);
+        if (target) target.classList.add("active");
+      });
     });
-  }
 
-  function switchPage(page) {
-    if (page === 'planning' && !state.hasPlanningRole) {
-      page = 'planning';
-    }
-    state.page = page;
-    document.querySelectorAll('.page-section').forEach((sec) => {
-      sec.classList.toggle('active', sec.id === `page-${page}`);
+    // Recherche globale
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      currentQuery = e.target.value;
+      renderAll();
     });
-    document.querySelectorAll('.nav-btn[data-page]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.page === page);
+
+    // Connexion Discord (redirige vers la route du serveur Express)
+    function startDiscordAuth() {
+      window.location.href = "/auth/discord";
+    }
+    document.getElementById("discordLoginBtn").addEventListener("click", startDiscordAuth);
+    document.getElementById("planningLoginBtn").addEventListener("click", startDiscordAuth);
+
+    // Vérification du statut utilisateur auprès du serveur (si disponible)
+    async function checkAuthStatus() {
+      try {
+        const res = await fetch("/api/me", { credentials: "same-origin" });
+        if (!res.ok) return;
+        const data = await res.json();
+        userAuth = {
+          authenticated: Boolean(data.authenticated),
+          hasPlanningRole: Boolean(data.hasPlanningRole),
+          username: data.username || null
+        };
+      } catch {
+        // Si le site est ouvert hors serveur Express (ex. GitHub Pages statique), le reste reste accessible
+      }
+      renderAuthUI();
+    }
+
+    function renderAuthUI() {
+      const statusEl = document.getElementById("authStatus");
+      const gateEl = document.getElementById("planningGate");
+      const contentEl = document.getElementById("planningContent");
+      const msgEl = document.getElementById("planningGateMessage");
+
+      if (userAuth.authenticated && userAuth.username) {
+        statusEl.textContent = userAuth.hasPlanningRole
+          ? `${userAuth.username} • Rôle Planning validé`
+          : `${userAuth.username} • Sans rôle Planning`;
+      } else {
+        statusEl.textContent = "Accès public activé";
+      }
+
+      if (userAuth.hasPlanningRole) {
+        gateEl.style.display = "none";
+        contentEl.style.display = "block";
+      } else {
+        gateEl.style.display = "grid";
+        contentEl.style.display = "none";
+        if (userAuth.authenticated) {
+          msgEl.innerHTML =
+            "Tu es connecté avec Discord, mais tu n'as pas le rôle <strong>Planning</strong> sur le serveur. Les autres pages restent accessibles librement.";
+        }
+      }
+    }
+
+    // Rendu Roster
+    function renderRoster() {
+      const container = document.getElementById("rosterList");
+      const items = state.roster.filter((i) => matchesQuery(`${i.name} ${i.role} ${i.game}`));
+      container.innerHTML = items.length
+        ? items
+            .map(
+              (i) => `
+          <div class="card">
+            <span class="badge">${escapeHtml(i.game)}</span>
+            <h3>${escapeHtml(i.name)}</h3>
+            <p class="muted">${escapeHtml(i.role)}</p>
+            <button class="delete-btn" type="button" onclick="removeItem('roster', '${i.id}')">Supprimer</button>
+          </div>`
+            )
+            .join("")
+        : `<p class="muted">Aucun membre trouvé.</p>`;
+    }
+
+    // Rendu Actus
+    function renderActus() {
+      const container = document.getElementById("actusList");
+      const items = state.actus.filter((i) => matchesQuery(`${i.title} ${i.date} ${i.body}`));
+      container.innerHTML = items.length
+        ? items
+            .map(
+              (i) => `
+          <div class="card">
+            <span class="badge">${escapeHtml(i.date)}</span>
+            <h3>${escapeHtml(i.title)}</h3>
+            <p class="muted">${escapeHtml(i.body)}</p>
+            <button class="delete-btn" type="button" onclick="removeItem('actus', '${i.id}')">Supprimer</button>
+          </div>`
+            )
+            .join("")
+        : `<p class="muted">Aucune annonce trouvée.</p>`;
+    }
+
+    // Rendu Médias
+    function renderMedias() {
+      const container = document.getElementById("mediasList");
+      const items = state.medias.filter((i) => matchesQuery(`${i.title} ${i.url} ${i.desc}`));
+      container.innerHTML = items.length
+        ? items
+            .map(
+              (i) => `
+          <div class="card">
+            <span class="badge">Lien</span>
+            <h3>${escapeHtml(i.title)}</h3>
+            <p class="muted">${escapeHtml(i.desc || "")}</p>
+            <p style="margin-top: 8px;"><a href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer" style="color: #9ec0ff;">Ouvrir le lien</a></p>
+            <button class="delete-btn" type="button" onclick="removeItem('medias', '${i.id}')">Supprimer</button>
+          </div>`
+            )
+            .join("")
+        : `<p class="muted">Aucun média trouvé.</p>`;
+    }
+
+    // Rendu Planning
+    function renderPlanning() {
+      const container = document.getElementById("planningList");
+      const items = state.planning.filter((i) => matchesQuery(`${i.day} ${i.task} ${i.owner}`));
+      container.innerHTML = items.length
+        ? items
+            .map(
+              (i) => `
+          <div class="card">
+            <span class="badge">${escapeHtml(i.day)}</span>
+            <h3>${escapeHtml(i.task)}</h3>
+            <p class="muted">Responsable : ${escapeHtml(i.owner)}</p>
+            <button class="delete-btn" type="button" onclick="removeItem('planning', '${i.id}')">Supprimer</button>
+          </div>`
+            )
+            .join("")
+        : `<p class="muted">Aucune entrée de planning.</p>`;
+    }
+
+    window.removeItem = function (section, id) {
+      if (!Array.isArray(state[section])) return;
+      state[section] = state[section].filter((item) => item.id !== id);
+      saveData();
+      renderAll();
+    };
+
+    document.getElementById("rosterForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.roster.unshift({
+        id: String(Date.now()),
+        name: document.getElementById("rosterName").value.trim(),
+        role: document.getElementById("rosterRole").value.trim(),
+        game: document.getElementById("rosterGame").value
+      });
+      saveData();
+      e.target.reset();
+      renderRoster();
     });
-  }
 
-  function renderAuthState() {
-    const authGate = document.getElementById('authGate');
-    const siteApp = document.getElementById('siteApp');
-    const navPlanningBtn = document.getElementById('navPlanningBtn');
-    const lockedNotice = document.getElementById('planningLockedNotice');
-    const protectedContent = document.getElementById('planningProtectedContent');
-    const roleBadge = document.getElementById('currentRoleBadge');
+    document.getElementById("actusForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.actus.unshift({
+        id: String(Date.now()),
+        title: document.getElementById("actusTitle").value.trim(),
+        date: document.getElementById("actusDate").value.trim(),
+        body: document.getElementById("actusBody").value.trim()
+      });
+      saveData();
+      e.target.reset();
+      renderActus();
+    });
 
-    if (!state.authenticated) {
-      authGate.style.display = 'block';
-      siteApp.style.display = 'none';
-      return;
-    }
+    document.getElementById("mediasForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.medias.unshift({
+        id: String(Date.now()),
+        title: document.getElementById("mediaTitle").value.trim(),
+        url: document.getElementById("mediaUrl").value.trim(),
+        desc: document.getElementById("mediaDesc").value.trim()
+      });
+      saveData();
+      e.target.reset();
+      renderMedias();
+    });
 
-    authGate.style.display = 'none';
-    siteApp.style.display = 'block';
-    navPlanningBtn.classList.toggle('locked', !state.hasPlanningRole);
-    navPlanningBtn.textContent = state.hasPlanningRole ? '📅 Planning' : '🔒 Planning';
-    lockedNotice.style.display = state.hasPlanningRole ? 'none' : 'block';
-    protectedContent.style.display = state.hasPlanningRole ? 'block' : 'none';
-    roleBadge.textContent = state.hasPlanningRole ? 'Rôle Planning actif' : 'Membre connecté';
-    roleBadge.classList.toggle('has-squad', state.hasPlanningRole);
-  }
-
-  function renderCards() {
-    document.getElementById('rosterGrid').innerHTML = state.roster.map((r) => `
-      <div class="info-card">
-        <span class="tag-pill">${escapeHtml(r.game)}</span>
-        <strong>${escapeHtml(r.pseudo)}</strong>
-        <span style="font-size:12px; color:var(--muted);">${escapeHtml(r.role)}</span>
-        ${r.note ? `<span style="font-size:11px; color:var(--muted);">${escapeHtml(r.note)}</span>` : ''}
-      </div>
-    `).join('');
-
-    document.getElementById('newsGrid').innerHTML = state.news.map((n) => `
-      <div class="info-card">
-        <span class="tag-pill">${escapeHtml(n.type)}${n.date ? ` • ${escapeHtml(n.date)}` : ''}</span>
-        <strong>${escapeHtml(n.title)}</strong>
-        <span style="font-size:12px; color:var(--muted);">${escapeHtml(n.desc)}</span>
-      </div>
-    `).join('');
-
-    document.getElementById('mediaGrid').innerHTML = state.media.map((m) => `
-      <div class="info-card">
-        <span class="tag-pill">${escapeHtml(m.tag || 'Média')}</span>
-        <strong>${escapeHtml(m.title)}</strong>
-        ${m.url ? `<a href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer" style="font-size:12px; color:var(--current-accent);">Ouvrir le lien</a>` : ''}
-      </div>
-    `).join('');
-
-    document.getElementById('partnersGrid').innerHTML = state.partners.map((p) => `
-      <div class="info-card">
-        <span class="tag-pill">${escapeHtml(p.type)}</span>
-        <strong>${escapeHtml(p.name)}</strong>
-        <span style="font-size:12px; color:var(--muted);">${escapeHtml(p.desc)}</span>
-      </div>
-    `).join('');
-
-    document.getElementById('appsGrid').innerHTML = state.apps.map((a) => `
-      <div class="info-card">
-        <span class="tag-pill">${escapeHtml(a.role)}</span>
-        <strong>${escapeHtml(a.pseudo)}</strong>
-        <span style="font-size:12px; color:var(--muted);">${escapeHtml(a.info)}</span>
-      </div>
-    `).join('');
-  }
-
-  function renderPlanning() {
-    const squadList = document.getElementById('squadList');
-    squadList.innerHTML = state.players.map((p) => `
-      <div class="profile-card ${state.activePlayer === p ? 'selected-user' : ''}" data-player="${escapeHtml(p)}">
-        <span>${escapeHtml(p)}</span>
-        <button class="profile-remove" type="button" data-remove="${escapeHtml(p)}" title="Supprimer">×</button>
-      </div>
-    `).join('');
-
-    document.getElementById('activeUserName').textContent =
-      state.activePlayer || 'Aucun (Clique sur ton prénom ci-dessus)';
-
-    const daysGrid = document.getElementById('daysGrid');
-    daysGrid.innerHTML = state.days.map((day, dIdx) => `
-      <div class="day-card">
-        <div class="day-header">
-          <div>
-            <span class="day-title">${escapeHtml(day.name)}</span>
-            ${day.date ? `<span class="day-date">${escapeHtml(day.date)}</span>` : ''}
-          </div>
-          <button class="btn-add-slot" type="button" data-add-slot="${dIdx}">+ Créneau</button>
-        </div>
-        <div class="day-body">
-          ${day.slots.map((slot, sIdx) => {
-            const myVote = state.activePlayer ? slot.votes[state.activePlayer] : null;
-            const voteClass = myVote === 'present' ? 'is-present' : myVote === 'absent' ? 'is-absent' : myVote === 'maybe' ? 'is-maybe' : '';
-            const voteLabel = myVote === 'present' ? 'Disponible ✓' : myVote === 'absent' ? 'Absent ✕' : myVote === 'maybe' ? 'Pas sûr ?' : 'Voter';
-            const badges = Object.entries(slot.votes || {}).map(([name, status]) => {
-              const cls = status === 'present' ? 'is-present' : status === 'absent' ? 'is-absent' : 'is-maybe';
-              const icon = status === 'present' ? '✓' : status === 'absent' ? '✕' : '?';
-              return `<span class="mini-badge ${cls}">${escapeHtml(name)} ${icon}</span>`;
-            }).join('');
-
-            return `
-              <div class="slot-card">
-                <div class="slot-title-bar">
-                  <input class="slot-title-input" value="${escapeHtml(slot.title)}" data-slot-title="${dIdx}-${sIdx}">
-                  <button class="btn-del-slot" type="button" data-del-slot="${dIdx}-${sIdx}" title="Supprimer le créneau">×</button>
-                </div>
-                <div class="quick-vote-box">
-                  <button class="quick-vote-btn ${voteClass}" type="button" data-vote="${dIdx}-${sIdx}">
-                    <span>Statut : ${voteLabel}</span>
-                    <span>↻</span>
-                  </button>
-                </div>
-                <div class="voters-summary">${badges}</div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    `).join('');
-  }
-
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
-    btn.addEventListener('click', () => applyGameTheme(btn.dataset.game));
-  });
-
-  document.querySelectorAll('.nav-btn[data-page]').forEach((btn) => {
-    btn.addEventListener('click', () => switchPage(btn.dataset.page));
-  });
-
-  document.getElementById('btnToggleContrast').addEventListener('click', (e) => {
-    document.body.classList.toggle('high-contrast');
-    const isHigh = document.body.classList.contains('high-contrast');
-    e.currentTarget.textContent = isHigh ? '🌓 Contraste : Élevé' : '🌓 Contraste : Standard';
-  });
-
-  document.getElementById('btnLogoutDiscord').addEventListener('click', () => {
-    state.authenticated = false;
-    state.hasPlanningRole = false;
-    renderAuthState();
-  });
-
-  document.getElementById('btnAddPlayer').addEventListener('click', () => {
-    const input = document.getElementById('inputName');
-    const name = input.value.trim();
-    if (!name || state.players.includes(name)) return;
-    state.players.push(name);
-    state.activePlayer = name;
-    input.value = '';
-    renderPlanning();
-  });
-
-  document.getElementById('squadList').addEventListener('click', (e) => {
-    const removeName = e.target.dataset.remove;
-    if (removeName) {
-      state.players = state.players.filter((p) => p !== removeName);
-      if (state.activePlayer === removeName) state.activePlayer = state.players[0] || null;
+    document.getElementById("planningForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!userAuth.hasPlanningRole) return;
+      state.planning.unshift({
+        id: String(Date.now()),
+        day: document.getElementById("planningDay").value.trim(),
+        task: document.getElementById("planningTask").value.trim(),
+        owner: document.getElementById("planningOwner").value.trim()
+      });
+      saveData();
+      e.target.reset();
       renderPlanning();
-      return;
-    }
-    const card = e.target.closest('.profile-card');
-    if (card) {
-      state.activePlayer = card.dataset.player;
+    });
+
+    function renderAll() {
+      renderRoster();
+      renderActus();
+      renderMedias();
       renderPlanning();
     }
-  });
 
-  document.getElementById('daysGrid').addEventListener('click', (e) => {
-    const addSlotIdx = e.target.dataset.addSlot;
-    if (addSlotIdx !== undefined) {
-      state.days[Number(addSlotIdx)].slots.push({ title: 'Nouveau créneau', votes: {} });
-      renderPlanning();
-      return;
-    }
-    const delSlotKey = e.target.dataset.delSlot;
-    if (delSlotKey) {
-      const [d, s] = delSlotKey.split('-').map(Number);
-      state.days[d].slots.splice(s, 1);
-      renderPlanning();
-      return;
-    }
-    const voteBtn = e.target.closest('[data-vote]');
-    if (voteBtn) {
-      if (!state.activePlayer) return;
-      const [d, s] = voteBtn.dataset.vote.split('-').map(Number);
-      const slot = state.days[d].slots[s];
-      const order = [null, 'present', 'maybe', 'absent'];
-      const current = slot.votes[state.activePlayer] || null;
-      const next = order[(order.indexOf(current) + 1) % order.length];
-      if (next) slot.votes[state.activePlayer] = next;
-      else delete slot.votes[state.activePlayer];
-      renderPlanning();
-    }
-  });
-
-  document.getElementById('daysGrid').addEventListener('input', (e) => {
-    const key = e.target.dataset.slotTitle;
-    if (!key) return;
-    const [d, s] = key.split('-').map(Number);
-    state.days[d].slots[s].title = e.target.value;
-  });
-
-  document.getElementById('btnOpenSummary').addEventListener('click', () => {
-    const container = document.getElementById('summaryContent');
-    container.innerHTML = state.days.map((day) => `
-      <div class="summary-day-block">
-        <div class="summary-day-title">${escapeHtml(day.name)}</div>
-        ${day.slots.map((slot) => {
-          const entries = Object.entries(slot.votes || {});
-          const text = entries.length
-            ? entries.map(([u, v]) => `${escapeHtml(u)} (${v === 'present' ? '✓' : v === 'absent' ? '✕' : '?'})`).join(', ')
-            : 'Aucun vote';
-          return `<div class="summary-slot-item"><div class="summary-slot-name">${escapeHtml(slot.title)}</div><div>${text}</div></div>`;
-        }).join('')}
-      </div>
-    `).join('');
-    document.getElementById('summaryModal').classList.add('active');
-  });
-
-  document.getElementById('btnCloseSummary').addEventListener('click', () => {
-    document.getElementById('summaryModal').classList.remove('active');
-  });
-
-  document.getElementById('btnAddRoster').addEventListener('click', () => {
-    const pseudo = document.getElementById('rosterPseudo').value.trim();
-    const role = document.getElementById('rosterRole').value.trim();
-    const game = document.getElementById('rosterGame').value;
-    const note = document.getElementById('rosterNote').value.trim();
-    if (!pseudo || !role) return;
-    state.roster.push({ pseudo, role, game, note });
-    document.getElementById('rosterPseudo').value = '';
-    document.getElementById('rosterRole').value = '';
-    document.getElementById('rosterNote').value = '';
-    renderCards();
-  });
-
-  document.getElementById('btnAddNews').addEventListener('click', () => {
-    const title = document.getElementById('newsTitle').value.trim();
-    const type = document.getElementById('newsType').value;
-    const date = document.getElementById('newsDate').value.trim();
-    const desc = document.getElementById('newsDesc').value.trim();
-    if (!title || !desc) return;
-    state.news.push({ title, type, date, desc });
-    document.getElementById('newsTitle').value = '';
-    document.getElementById('newsDate').value = '';
-    document.getElementById('newsDesc').value = '';
-    renderCards();
-  });
-
-  document.getElementById('btnAddMedia').addEventListener('click', () => {
-    const title = document.getElementById('mediaTitle').value.trim();
-    const tag = document.getElementById('mediaTag').value.trim();
-    const url = document.getElementById('mediaUrl').value.trim();
-    if (!title) return;
-    state.media.push({ title, tag, url });
-    document.getElementById('mediaTitle').value = '';
-    document.getElementById('mediaTag').value = '';
-    document.getElementById('mediaUrl').value = '';
-    renderCards();
-  });
-
-  document.getElementById('btnAddPartner').addEventListener('click', () => {
-    const name = document.getElementById('partnerName').value.trim();
-    const type = document.getElementById('partnerType').value;
-    const desc = document.getElementById('partnerDesc').value.trim();
-    if (!name) return;
-    state.partners.push({ name, type, desc });
-    document.getElementById('partnerName').value = '';
-    document.getElementById('partnerDesc').value = '';
-    renderCards();
-  });
-
-  document.getElementById('btnAddApp').addEventListener('click', () => {
-    const pseudo = document.getElementById('appPseudo').value.trim();
-    const role = document.getElementById('appRole').value;
-    const info = document.getElementById('appInfo').value.trim();
-    if (!pseudo || !info) return;
-    state.apps.push({ pseudo, role, info });
-    document.getElementById('appPseudo').value = '';
-    document.getElementById('appInfo').value = '';
-    renderCards();
-  });
-
-  document.getElementById('btnCopyInvite').addEventListener('click', async () => {
-    const href = document.getElementById('discordInviteLink').href;
-    try {
-      await navigator.clipboard.writeText(href);
-      document.getElementById('copyFeedback').textContent = '✓';
-      setTimeout(() => { document.getElementById('copyFeedback').textContent = ''; }, 1500);
-    } catch {}
-  });
-
-  document.getElementById('btnLoadWidget').addEventListener('click', () => {
-    const guildId = document.getElementById('discordServerIdInput').value.trim();
-    const box = document.getElementById('discordWidgetContainer');
-    if (!guildId) return;
-    box.innerHTML = `<iframe src="https://discord.com/widget?id=${encodeURIComponent(guildId)}&theme=dark" width="100%" height="340" allowtransparency="true" frameborder="0" sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"></iframe>`;
-  });
-
-  function runSearch() {
-    const q = document.getElementById('globalSearch').value.trim().toLowerCase();
-    const cat = document.getElementById('filterCategory').value;
-    const box = document.getElementById('searchResultsBox');
-    if (!q && cat === 'all') {
-      box.style.display = 'none';
-      box.innerHTML = '';
-      return;
-    }
-    const items = [];
-    if (cat === 'all' || cat === 'roster') {
-      state.roster.forEach((r) => items.push(`Roster : ${r.pseudo} (${r.role} - ${r.game})`));
-    }
-    if (cat === 'all' || cat === 'actus') {
-      state.news.forEach((n) => items.push(`Actu : ${n.title} — ${n.desc}`));
-    }
-    if (cat === 'all' || cat === 'medias') {
-      state.media.forEach((m) => items.push(`Média : ${m.title} (${m.tag || ''})`));
-    }
-    if (cat === 'all' || cat === 'partners') {
-      state.partners.forEach((p) => items.push(`Partenaire : ${p.name} (${p.type})`));
-    }
-    const filtered = q ? items.filter((line) => line.toLowerCase().includes(q)) : items;
-    box.style.display = 'flex';
-    box.innerHTML = filtered.length
-      ? filtered.map((line) => `<div class="info-card"><span>${escapeHtml(line)}</span></div>`).join('')
-      : `<div class="info-card"><span style="color:var(--muted);">Aucun résultat trouvé.</span></div>`;
-  }
-
-  document.getElementById('globalSearch').addEventListener('input', runSearch);
-  document.getElementById('filterCategory').addEventListener('change', runSearch);
-
-  renderAuthState();
-  renderCards();
-  renderPlanning();
-</script>
+    renderAll();
+    renderAuthUI();
+    checkAuthStatus();
+  </script>
 </body>
 </html>
