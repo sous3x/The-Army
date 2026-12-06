@@ -746,8 +746,8 @@
       Connecte-toi avec ton compte Discord pour accéder au site. Si tu possèdes le rôle Planning sur le serveur, l'onglet Planning sera également débloqué.
     </p>
     <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-      <a class="discord-cta" id="btnDiscordLogin" href="#">💬 Se connecter avec Discord</a>
-      <a class="discord-cta secondary" id="btnJoinServerGate" href="#" target="_blank" rel="noopener noreferrer">🚀 Rejoindre le Discord</a>
+      <a class="discord-cta" id="btnDiscordLogin" href="/api/auth/discord">💬 Se connecter avec Discord</a>
+      <a class="discord-cta secondary" id="btnJoinServerGate" href="https://discord.com" target="_blank" rel="noopener noreferrer">🚀 Rejoindre le Discord</a>
     </div>
   </div>
 
@@ -977,7 +977,7 @@
         </p>
 
         <div class="inline-form" style="justify-content:flex-start;">
-          <a class="discord-cta secondary" id="discordInviteLink" href="#" target="_blank" rel="noopener noreferrer">
+          <a class="discord-cta secondary" id="discordInviteLink" href="https://discord.com" target="_blank" rel="noopener noreferrer">
             🚀 Rejoindre le Discord
           </a>
           <button class="btn-small" id="btnCopyInvite" type="button">
@@ -1014,809 +1014,402 @@
 <div class="modal-overlay" id="summaryModal">
   <div class="modal-box large">
     <div class="modal-title">📊 Vue d'ensemble des disponibilités</div>
-    <div class="modal-text">Voici tout ce que la squad a coché pour la semaine :</div>
-
     <div class="summary-content" id="summaryContent"></div>
-
-    <div class="modal-actions" style="justify-content: flex-end;">
+    <div class="modal-actions" style="justify-content:flex-end;">
       <button class="btn-modal-cancel" id="btnCloseSummary">Fermer</button>
     </div>
   </div>
 </div>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyDXYbNjdosVgk_8K-1SVcqOggbR0Lszt_c",
-    authDomain: "the-army-1bacf.firebaseapp.com",
-    databaseURL: "https://the-army-1bacf-default-rtdb.europe-west1.firebasedatabase.app",
-    projectId: "the-army-1bacf",
-    storageBucket: "the-army-1bacf.firebasestorage.app",
-    messagingSenderId: "1009929435422",
-    appId: "1:1009929435422:web:0b0575dd78180882c7f10f"
+<script>
+  const state = {
+    game: 'valorant',
+    page: 'roster',
+    authenticated: false,
+    hasPlanningRole: false,
+    players: [],
+    activePlayer: null,
+    days: [
+      { name: 'Lundi', date: '', slots: [{ title: 'Soirée 20h30', votes: {} }] },
+      { name: 'Mardi', date: '', slots: [{ title: 'Soirée 20h30', votes: {} }] },
+      { name: 'Mercredi', date: '', slots: [{ title: 'Soirée 20h30', votes: {} }] },
+      { name: 'Jeudi', date: '', slots: [{ title: 'Soirée 20h30', votes: {} }] },
+      { name: 'Vendredi', date: '', slots: [{ title: 'Soirée 21h00', votes: {} }] },
+      { name: 'Samedi', date: '', slots: [{ title: 'Session 16h00', votes: {} }] },
+      { name: 'Dimanche', date: '', slots: [{ title: 'Session 16h00', votes: {} }] }
+    ],
+    roster: [],
+    news: [],
+    media: [],
+    partners: [],
+    apps: []
   };
 
-  // >>> À MODIFIER ICI (Lignes 716, 717 et 718) : <<<
-  const DISCORD_CLIENT_ID = "TON_CLIENT_ID";
-  const DISCORD_REDIRECT_URI = "https://ton-projet.vercel.app/api/auth/discord";
-  const DISCORD_INVITE_URL = "https://discord.gg/ton-lien-discord";
-
-  const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
-  const DEFAULT_SLOTS = ["18h - 20h", "20h - 22h", "22h - 00h"];
-
-  let currentGame = 'valorant';
-  let activePlayer = null;
-  let playerToDelete = null;
-  let sessionDiscord = null;
-
-  function getISOWeekId() {
-    const d = new Date();
-    d.setHours(0,0,0,0);
-    d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7);
-    const week1 = new Date(d.getFullYear(), 0, 4);
-    const weekNum = Math.round(((d - week1) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7) + 1;
-    return `${d.getFullYear()}-W${weekNum}`;
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
-  const currentWeekId = getISOWeekId();
-
-  let appState = {
-    valorant: { weekId: currentWeekId, players: [], days: {} },
-    lol: { weekId: currentWeekId, players: [], days: {} },
-    roster: [
-      { pseudo: "Capitaine", role: "Lead / Coordination", game: "Valorant", note: "Dispos soirs" }
-    ],
-    actus: [
-      {
-        title: "Nouveaux salons de sondage sur Discord",
-        type: "Annonce",
-        date: "Cette semaine",
-        desc: "Votes ouverts pour les prochains horaires de squad et idées de la communauté."
-      },
-      {
-        title: "Soirée Squad & Tournoi interne",
-        type: "Tournoi / Calendrier",
-        date: "Vendredi · 21h",
-        desc: "Inscris tes dispos sur le planning pour participer."
-      }
-    ],
-    medias: [
-      { title: "Meilleur clutch de la semaine", tag: "Valorant", url: "https://discord.com" }
-    ],
-    partners: [
-      { name: "The Army Studio", type: "Créateur", desc: "Clips, montages et événements communautaires" }
-    ],
-    applications: []
-  };
-
-  const authGate = document.getElementById('authGate');
-  const authStatusText = document.getElementById('authStatusText');
-  const btnDiscordLogin = document.getElementById('btnDiscordLogin');
-  const btnJoinServerGate = document.getElementById('btnJoinServerGate');
-  const siteApp = document.getElementById('siteApp');
-  const btnLogoutDiscord = document.getElementById('btnLogoutDiscord');
-
-  const titleHeader = document.getElementById('titleHeader');
-  const syncText = document.getElementById('syncText');
-  const weekBadge = document.getElementById('weekBadge');
-  const inputName = document.getElementById('inputName');
-  const btnAddPlayer = document.getElementById('btnAddPlayer');
-  const squadList = document.getElementById('squadList');
-  const activeUserName = document.getElementById('activeUserName');
-  const daysGrid = document.getElementById('daysGrid');
-  const tabBtns = document.querySelectorAll('.tab-btn');
-  const navBtns = document.querySelectorAll('.nav-btn');
-  const pageSections = document.querySelectorAll('.page-section');
-
-  const navPlanningBtn = document.getElementById('navPlanningBtn');
-  const planningLockedNotice = document.getElementById('planningLockedNotice');
-  const planningProtectedContent = document.getElementById('planningProtectedContent');
-  const currentRoleBadge = document.getElementById('currentRoleBadge');
-
-  const btnToggleContrast = document.getElementById('btnToggleContrast');
-  const globalSearch = document.getElementById('globalSearch');
-  const filterCategory = document.getElementById('filterCategory');
-  const searchResultsBox = document.getElementById('searchResultsBox');
-
-  const rosterPseudo = document.getElementById('rosterPseudo');
-  const rosterRole = document.getElementById('rosterRole');
-  const rosterGame = document.getElementById('rosterGame');
-  const rosterNote = document.getElementById('rosterNote');
-  const btnAddRoster = document.getElementById('btnAddRoster');
-  const rosterGrid = document.getElementById('rosterGrid');
-
-  const newsTitle = document.getElementById('newsTitle');
-  const newsType = document.getElementById('newsType');
-  const newsDate = document.getElementById('newsDate');
-  const newsDesc = document.getElementById('newsDesc');
-  const btnAddNews = document.getElementById('btnAddNews');
-  const newsGrid = document.getElementById('newsGrid');
-
-  const mediaTitle = document.getElementById('mediaTitle');
-  const mediaTag = document.getElementById('mediaTag');
-  const mediaUrl = document.getElementById('mediaUrl');
-  const btnAddMedia = document.getElementById('btnAddMedia');
-  const mediaGrid = document.getElementById('mediaGrid');
-
-  const partnerName = document.getElementById('partnerName');
-  const partnerType = document.getElementById('partnerType');
-  const partnerDesc = document.getElementById('partnerDesc');
-  const btnAddPartner = document.getElementById('btnAddPartner');
-  const partnersGrid = document.getElementById('partnersGrid');
-
-  const appPseudo = document.getElementById('appPseudo');
-  const appRole = document.getElementById('appRole');
-  const appInfo = document.getElementById('appInfo');
-  const btnAddApp = document.getElementById('btnAddApp');
-  const appsGrid = document.getElementById('appsGrid');
-
-  const discordInviteLink = document.getElementById('discordInviteLink');
-  const btnCopyInvite = document.getElementById('btnCopyInvite');
-  const copyFeedback = document.getElementById('copyFeedback');
-  const discordServerIdInput = document.getElementById('discordServerIdInput');
-  const btnLoadWidget = document.getElementById('btnLoadWidget');
-  const discordWidgetContainer = document.getElementById('discordWidgetContainer');
-
-  const confirmModal = document.getElementById('confirmModal');
-  const modalText = document.getElementById('modalText');
-  const btnCancelDelete = document.getElementById('btnCancelDelete');
-  const btnConfirmDelete = document.getElementById('btnConfirmDelete');
-
-  const summaryModal = document.getElementById('summaryModal');
-  const btnOpenSummary = document.getElementById('btnOpenSummary');
-  const btnCloseSummary = document.getElementById('btnCloseSummary');
-  const summaryContent = document.getElementById('summaryContent');
-
-  discordInviteLink.href = DISCORD_INVITE_URL;
-  btnJoinServerGate.href = DISCORD_INVITE_URL;
-  weekBadge.textContent = `Semaine ${currentWeekId} · The Army`;
-
-  const oauthUrl = `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(DISCORD_CLIENT_ID)}&response_type=code&redirect_uri=${encodeURIComponent(DISCORD_REDIRECT_URI)}&scope=identify`;
-  btnDiscordLogin.href = oauthUrl;
-
-  function canAccessPlanning() {
-    return Boolean(sessionDiscord && sessionDiscord.inGuild && sessionDiscord.hasPlanningRole);
+  function applyGameTheme(game) {
+    state.game = game;
+    document.documentElement.style.setProperty(
+      '--current-accent',
+      game === 'lol' ? 'var(--accent-lol)' : 'var(--accent-val)'
+    );
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.game === game);
+    });
   }
 
-  function applyAuthUI() {
-    if (!sessionDiscord || !sessionDiscord.authenticated) {
-      authGate.style.display = 'block';
-      siteApp.style.display = 'none';
-      return;
+  function switchPage(page) {
+    if (page === 'planning' && !state.hasPlanningRole) {
+      page = 'planning';
     }
+    state.page = page;
+    document.querySelectorAll('.page-section').forEach((sec) => {
+      sec.classList.toggle('active', sec.id === `page-${page}`);
+    });
+    document.querySelectorAll('.nav-btn[data-page]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.page === page);
+    });
+  }
 
-    if (!sessionDiscord.inGuild) {
+  function renderAuthState() {
+    const authGate = document.getElementById('authGate');
+    const siteApp = document.getElementById('siteApp');
+    const navPlanningBtn = document.getElementById('navPlanningBtn');
+    const lockedNotice = document.getElementById('planningLockedNotice');
+    const protectedContent = document.getElementById('planningProtectedContent');
+    const roleBadge = document.getElementById('currentRoleBadge');
+
+    if (!state.authenticated) {
       authGate.style.display = 'block';
       siteApp.style.display = 'none';
-      authStatusText.textContent = `Connecté en tant que ${sessionDiscord.user?.globalName || sessionDiscord.user?.username || 'membre'}, mais tu n'as pas encore rejoint le serveur Discord. Rejoins-le puis reconnecte-toi.`;
       return;
     }
 
     authGate.style.display = 'none';
     siteApp.style.display = 'block';
-
-    const pseudo = sessionDiscord.user?.globalName || sessionDiscord.user?.username || 'Membre';
-    if (canAccessPlanning()) {
-      currentRoleBadge.textContent = `${pseudo} · Accès Planning`;
-      currentRoleBadge.classList.add('has-squad');
-      navPlanningBtn.textContent = "📅 Planning";
-      navPlanningBtn.classList.remove('locked');
-      planningLockedNotice.style.display = 'none';
-      planningProtectedContent.style.display = 'block';
-    } else {
-      currentRoleBadge.textContent = `${pseudo} · Membre`;
-      currentRoleBadge.classList.remove('has-squad');
-      navPlanningBtn.textContent = "🔒 Planning";
-      navPlanningBtn.classList.add('locked');
-      planningLockedNotice.style.display = 'block';
-      planningProtectedContent.style.display = 'none';
-
-      if (document.getElementById('page-planning').classList.contains('active')) {
-        openPage('roster');
-      }
-    }
+    navPlanningBtn.classList.toggle('locked', !state.hasPlanningRole);
+    navPlanningBtn.textContent = state.hasPlanningRole ? '📅 Planning' : '🔒 Planning';
+    lockedNotice.style.display = state.hasPlanningRole ? 'none' : 'block';
+    protectedContent.style.display = state.hasPlanningRole ? 'block' : 'none';
+    roleBadge.textContent = state.hasPlanningRole ? 'Rôle Planning actif' : 'Membre connecté';
+    roleBadge.classList.toggle('has-squad', state.hasPlanningRole);
   }
 
-  function openPage(targetPage) {
-    if (targetPage === 'planning' && !canAccessPlanning()) {
-      targetPage = 'roster';
-    }
-    navBtns.forEach(b => b.classList.toggle('active', b.dataset.page === targetPage));
-    pageSections.forEach(sec => {
-      sec.classList.toggle('active', sec.id === `page-${targetPage}`);
-    });
+  function renderCards() {
+    document.getElementById('rosterGrid').innerHTML = state.roster.map((r) => `
+      <div class="info-card">
+        <span class="tag-pill">${escapeHtml(r.game)}</span>
+        <strong>${escapeHtml(r.pseudo)}</strong>
+        <span style="font-size:12px; color:var(--muted);">${escapeHtml(r.role)}</span>
+        ${r.note ? `<span style="font-size:11px; color:var(--muted);">${escapeHtml(r.note)}</span>` : ''}
+      </div>
+    `).join('');
+
+    document.getElementById('newsGrid').innerHTML = state.news.map((n) => `
+      <div class="info-card">
+        <span class="tag-pill">${escapeHtml(n.type)}${n.date ? ` • ${escapeHtml(n.date)}` : ''}</span>
+        <strong>${escapeHtml(n.title)}</strong>
+        <span style="font-size:12px; color:var(--muted);">${escapeHtml(n.desc)}</span>
+      </div>
+    `).join('');
+
+    document.getElementById('mediaGrid').innerHTML = state.media.map((m) => `
+      <div class="info-card">
+        <span class="tag-pill">${escapeHtml(m.tag || 'Média')}</span>
+        <strong>${escapeHtml(m.title)}</strong>
+        ${m.url ? `<a href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer" style="font-size:12px; color:var(--current-accent);">Ouvrir le lien</a>` : ''}
+      </div>
+    `).join('');
+
+    document.getElementById('partnersGrid').innerHTML = state.partners.map((p) => `
+      <div class="info-card">
+        <span class="tag-pill">${escapeHtml(p.type)}</span>
+        <strong>${escapeHtml(p.name)}</strong>
+        <span style="font-size:12px; color:var(--muted);">${escapeHtml(p.desc)}</span>
+      </div>
+    `).join('');
+
+    document.getElementById('appsGrid').innerHTML = state.apps.map((a) => `
+      <div class="info-card">
+        <span class="tag-pill">${escapeHtml(a.role)}</span>
+        <strong>${escapeHtml(a.pseudo)}</strong>
+        <span style="font-size:12px; color:var(--muted);">${escapeHtml(a.info)}</span>
+      </div>
+    `).join('');
   }
 
-  btnLogoutDiscord.onclick = () => {
-    sessionDiscord = null;
-    sessionStorage.removeItem('the_army_discord_session');
-    applyAuthUI();
-  };
+  function renderPlanning() {
+    const squadList = document.getElementById('squadList');
+    squadList.innerHTML = state.players.map((p) => `
+      <div class="profile-card ${state.activePlayer === p ? 'selected-user' : ''}" data-player="${escapeHtml(p)}">
+        <span>${escapeHtml(p)}</span>
+        <button class="profile-remove" type="button" data-remove="${escapeHtml(p)}" title="Supprimer">×</button>
+      </div>
+    `).join('');
 
-  async function handleDiscordCallbackIfNeeded() {
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get('code');
-    if (!code) return;
+    document.getElementById('activeUserName').textContent =
+      state.activePlayer || 'Aucun (Clique sur ton prénom ci-dessus)';
 
-    window.history.replaceState({}, document.title, window.location.pathname);
-    authStatusText.textContent = "Vérification de ton compte Discord et de tes rôles en cours...";
+    const daysGrid = document.getElementById('daysGrid');
+    daysGrid.innerHTML = state.days.map((day, dIdx) => `
+      <div class="day-card">
+        <div class="day-header">
+          <div>
+            <span class="day-title">${escapeHtml(day.name)}</span>
+            ${day.date ? `<span class="day-date">${escapeHtml(day.date)}</span>` : ''}
+          </div>
+          <button class="btn-add-slot" type="button" data-add-slot="${dIdx}">+ Créneau</button>
+        </div>
+        <div class="day-body">
+          ${day.slots.map((slot, sIdx) => {
+            const myVote = state.activePlayer ? slot.votes[state.activePlayer] : null;
+            const voteClass = myVote === 'present' ? 'is-present' : myVote === 'absent' ? 'is-absent' : myVote === 'maybe' ? 'is-maybe' : '';
+            const voteLabel = myVote === 'present' ? 'Disponible ✓' : myVote === 'absent' ? 'Absent ✕' : myVote === 'maybe' ? 'Pas sûr ?' : 'Voter';
+            const badges = Object.entries(slot.votes || {}).map(([name, status]) => {
+              const cls = status === 'present' ? 'is-present' : status === 'absent' ? 'is-absent' : 'is-maybe';
+              const icon = status === 'present' ? '✓' : status === 'absent' ? '✕' : '?';
+              return `<span class="mini-badge ${cls}">${escapeHtml(name)} ${icon}</span>`;
+            }).join('');
 
-    try {
-      const res = await fetch(`/api/auth/discord?code=${encodeURIComponent(code)}`);
-      const data = await res.json();
-      if (res.ok && data.authenticated) {
-        sessionDiscord = data;
-        sessionStorage.setItem('the_army_discord_session', JSON.stringify(data));
-      } else {
-        authStatusText.textContent = data.error || "Impossible de valider la connexion Discord.";
-      }
-    } catch {
-      authStatusText.textContent = "Erreur réseau lors de la vérification Discord.";
-    }
+            return `
+              <div class="slot-card">
+                <div class="slot-title-bar">
+                  <input class="slot-title-input" value="${escapeHtml(slot.title)}" data-slot-title="${dIdx}-${sIdx}">
+                  <button class="btn-del-slot" type="button" data-del-slot="${dIdx}-${sIdx}" title="Supprimer le créneau">×</button>
+                </div>
+                <div class="quick-vote-box">
+                  <button class="quick-vote-btn ${voteClass}" type="button" data-vote="${dIdx}-${sIdx}">
+                    <span>Statut : ${voteLabel}</span>
+                    <span>↻</span>
+                  </button>
+                </div>
+                <div class="voters-summary">${badges}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `).join('');
   }
 
-  navBtns.forEach(btn => {
-    btn.onclick = () => openPage(btn.dataset.page);
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => applyGameTheme(btn.dataset.game));
   });
 
-  btnToggleContrast.onclick = () => {
-    const active = document.body.classList.toggle('high-contrast');
-    btnToggleContrast.textContent = active ? '🌓 Contraste : Élevé' : '🌓 Contraste : Standard';
-  };
+  document.querySelectorAll('.nav-btn[data-page]').forEach((btn) => {
+    btn.addEventListener('click', () => switchPage(btn.dataset.page));
+  });
 
-  btnCopyInvite.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(DISCORD_INVITE_URL);
-      copyFeedback.textContent = "✓ Copié";
-      setTimeout(() => { copyFeedback.textContent = ""; }, 1800);
-    } catch {
-      copyFeedback.textContent = "✓ Prêt";
-    }
-  };
+  document.getElementById('btnToggleContrast').addEventListener('click', (e) => {
+    document.body.classList.toggle('high-contrast');
+    const isHigh = document.body.classList.contains('high-contrast');
+    e.currentTarget.textContent = isHigh ? '🌓 Contraste : Élevé' : '🌓 Contraste : Standard';
+  });
 
-  btnLoadWidget.onclick = () => {
-    const serverId = discordServerIdInput.value.trim();
-    if (!serverId) return;
-    discordWidgetContainer.innerHTML = `
-      <iframe src="https://discord.com/widget?id=${encodeURIComponent(serverId)}&theme=dark" width="100%" height="340" allowtransparency="true" frameborder="0" sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts" style="border-radius:12px;"></iframe>
-    `;
-  };
+  document.getElementById('btnLogoutDiscord').addEventListener('click', () => {
+    state.authenticated = false;
+    state.hasPlanningRole = false;
+    renderAuthState();
+  });
 
-  function updateSearchAndFilter() {
-    const q = globalSearch.value.trim().toLowerCase();
-    const cat = filterCategory.value;
+  document.getElementById('btnAddPlayer').addEventListener('click', () => {
+    const input = document.getElementById('inputName');
+    const name = input.value.trim();
+    if (!name || state.players.includes(name)) return;
+    state.players.push(name);
+    state.activePlayer = name;
+    input.value = '';
+    renderPlanning();
+  });
 
-    if (!q && cat === 'all') {
-      searchResultsBox.style.display = 'none';
-      searchResultsBox.innerHTML = '';
+  document.getElementById('squadList').addEventListener('click', (e) => {
+    const removeName = e.target.dataset.remove;
+    if (removeName) {
+      state.players = state.players.filter((p) => p !== removeName);
+      if (state.activePlayer === removeName) state.activePlayer = state.players[0] || null;
+      renderPlanning();
       return;
     }
-
-    const items = [];
-    if (cat === 'all' || cat === 'roster') {
-      (appState.roster || []).forEach(r => {
-        items.push({ type: 'Roster', title: `${r.pseudo} (${r.game || ''})`, sub: `${r.role || ''} ${r.note || ''}` });
-      });
+    const card = e.target.closest('.profile-card');
+    if (card) {
+      state.activePlayer = card.dataset.player;
+      renderPlanning();
     }
-    if (cat === 'all' || cat === 'actus') {
-      (appState.actus || []).forEach(a => {
-        items.push({ type: a.type || 'Actu', title: a.title, sub: `${a.date || ''} — ${a.desc || ''}` });
-      });
-    }
-    if (cat === 'all' || cat === 'medias') {
-      (appState.medias || []).forEach(m => {
-        items.push({ type: `Média · ${m.tag || ''}`, title: m.title, sub: m.url || '' });
-      });
-    }
-    if (cat === 'all' || cat === 'partners') {
-      (appState.partners || []).forEach(p => {
-        items.push({ type: p.type || 'Partenaire', title: p.name, sub: p.desc || '' });
-      });
-    }
-
-    const filtered = q
-      ? items.filter(it => `${it.type} ${it.title} ${it.sub}`.toLowerCase().includes(q))
-      : items;
-
-    searchResultsBox.style.display = 'flex';
-    searchResultsBox.innerHTML = filtered.length
-      ? filtered.map(it => `
-          <div class="info-card" style="padding:10px 14px;">
-            <span class="tag-pill">${escapeHtml(it.type)}</span>
-            <strong>${escapeHtml(it.title)}</strong>
-            <span style="font-size:12px; color:var(--muted);">${escapeHtml(it.sub)}</span>
-          </div>
-        `).join('')
-      : `<div class="info-card" style="padding:10px 14px; color:var(--muted); font-size:12px;">Aucun résultat trouvé.</div>`;
-  }
-
-  globalSearch.oninput = updateSearchAndFilter;
-  filterCategory.onchange = updateSearchAndFilter;
-
-  function getWeekDateStrings() {
-    const today = new Date();
-    const dayOfWeek = today.getDay();
-    const offsetToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-    const monday = new Date(today);
-    monday.setDate(today.getDate() + offsetToMonday);
-
-    return DAYS.map((name, index) => {
-      const dayDate = new Date(monday);
-      dayDate.setDate(monday.getDate() + index);
-      return {
-        name,
-        dateStr: dayDate.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
-      };
-    });
-  }
-
-  function getActiveState() {
-    return appState[currentGame];
-  }
-
-  function renderSecondarySections() {
-    rosterGrid.innerHTML = (appState.roster || []).length
-      ? appState.roster.map((m, idx) => `
-          <div class="info-card">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="tag-pill">${escapeHtml(m.game || 'Squad')}</span>
-              <button class="btn-del-slot" data-delroster="${idx}" title="Supprimer">×</button>
-            </div>
-            <strong style="font-size:15px;">${escapeHtml(m.pseudo)}</strong>
-            <span style="font-size:12px; color:var(--muted);">${escapeHtml(m.role || 'Membre')}</span>
-            ${m.note ? `<span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--current-accent);">${escapeHtml(m.note)}</span>` : ''}
-          </div>
-        `).join('')
-      : `<span style="font-size:13px; color:var(--muted);">Aucun membre dans le roster.</span>`;
-
-    newsGrid.innerHTML = (appState.actus || []).length
-      ? appState.actus.map((a, idx) => `
-          <div class="info-card">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="tag-pill">${escapeHtml(a.type || 'Annonce')}</span>
-              <button class="btn-del-slot" data-delnews="${idx}" title="Supprimer">×</button>
-            </div>
-            <strong style="font-size:15px;">${escapeHtml(a.title)}</strong>
-            ${a.date ? `<span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--current-accent);">${escapeHtml(a.date)}</span>` : ''}
-            <p style="margin:0; font-size:13px; color:var(--muted);">${escapeHtml(a.desc || '')}</p>
-          </div>
-        `).join('')
-      : `<span style="font-size:13px; color:var(--muted);">Aucune actualité ou événement.</span>`;
-
-    mediaGrid.innerHTML = (appState.medias || []).length
-      ? appState.medias.map((m, idx) => `
-          <div class="info-card">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="tag-pill">${escapeHtml(m.tag || 'Média')}</span>
-              <button class="btn-del-slot" data-delmedia="${idx}" title="Supprimer">×</button>
-            </div>
-            <strong style="font-size:14px;">${escapeHtml(m.title)}</strong>
-            ${m.url ? `<a href="${escapeAttr(m.url)}" target="_blank" rel="noopener noreferrer" style="font-size:12px; color:var(--current-accent); word-break:break-all;">Ouvrir le média ↗</a>` : ''}
-          </div>
-        `).join('')
-      : `<span style="font-size:13px; color:var(--muted);">Aucun média ajouté.</span>`;
-
-    partnersGrid.innerHTML = (appState.partners || []).length
-      ? appState.partners.map((p, idx) => `
-          <div class="info-card">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="tag-pill">${escapeHtml(p.type || 'Partenaire')}</span>
-              <button class="btn-del-slot" data-delpartner="${idx}" title="Supprimer">×</button>
-            </div>
-            <strong style="font-size:14px;">${escapeHtml(p.name)}</strong>
-            <span style="font-size:12px; color:var(--muted);">${escapeHtml(p.desc || '')}</span>
-          </div>
-        `).join('')
-      : `<span style="font-size:13px; color:var(--muted);">Aucun partenaire ajouté.</span>`;
-
-    appsGrid.innerHTML = (appState.applications || []).length
-      ? appState.applications.map((ap, idx) => `
-          <div class="info-card">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="tag-pill">${escapeHtml(ap.role)}</span>
-              <button class="btn-del-slot" data-delapp="${idx}" title="Supprimer">×</button>
-            </div>
-            <strong style="font-size:14px;">${escapeHtml(ap.pseudo)}</strong>
-            <span style="font-size:12px; color:var(--muted);">${escapeHtml(ap.info || '')}</span>
-          </div>
-        `).join('')
-      : `<span style="font-size:12px; color:var(--muted);">Aucune candidature enregistrée.</span>`;
-
-    rosterGrid.querySelectorAll('[data-delroster]').forEach(btn => {
-      btn.onclick = () => { appState.roster.splice(parseInt(btn.dataset.delroster, 10), 1); saveAndRender(); };
-    });
-    newsGrid.querySelectorAll('[data-delnews]').forEach(btn => {
-      btn.onclick = () => { appState.actus.splice(parseInt(btn.dataset.delnews, 10), 1); saveAndRender(); };
-    });
-    mediaGrid.querySelectorAll('[data-delmedia]').forEach(btn => {
-      btn.onclick = () => { appState.medias.splice(parseInt(btn.dataset.delmedia, 10), 1); saveAndRender(); };
-    });
-    partnersGrid.querySelectorAll('[data-delpartner]').forEach(btn => {
-      btn.onclick = () => { appState.partners.splice(parseInt(btn.dataset.delpartner, 10), 1); saveAndRender(); };
-    });
-    appsGrid.querySelectorAll('[data-delapp]').forEach(btn => {
-      btn.onclick = () => { appState.applications.splice(parseInt(btn.dataset.delapp, 10), 1); saveAndRender(); };
-    });
-
-    updateSearchAndFilter();
-  }
-
-  function render() {
-    const state = getActiveState();
-    const dates = getWeekDateStrings();
-
-    if (!state.players || state.players.length === 0) {
-      squadList.innerHTML = `<span style="font-size:13px; color:var(--muted); padding: 8px;">Aucun joueur enregistré. Ajoute un prénom ci-dessus !</span>`;
-      activePlayer = null;
-    } else {
-      squadList.innerHTML = state.players.map(p => `
-        <div class="profile-card ${activePlayer === p ? 'selected-user' : ''}" data-selectplayer="${escapeAttr(p)}">
-          <span>👤 ${escapeHtml(p)}</span>
-          <button class="profile-remove" data-delplayer="${escapeAttr(p)}" title="Supprimer">×</button>
-        </div>
-      `).join('');
-    }
-
-    activeUserName.textContent = activePlayer ? activePlayer : "Aucun (Clique sur ton prénom ci-dessus)";
-
-    let gridHtml = '';
-    dates.forEach(d => {
-      if (!state.days) state.days = {};
-      if (!state.days[d.name] || !state.days[d.name].slots) {
-        state.days[d.name] = {
-          slots: DEFAULT_SLOTS.map(t => ({ title: t, votes: {} }))
-        };
-      }
-
-      const dayData = state.days[d.name];
-
-      gridHtml += `
-        <div class="day-card">
-          <div class="day-header">
-            <div>
-              <span class="day-title">${d.name}</span>
-              <span class="day-date">${d.dateStr}</span>
-            </div>
-            <button class="btn-add-slot" data-addslot="${d.name}">+ Horaire</button>
-          </div>
-          <div class="day-body">
-      `;
-
-      dayData.slots.forEach((slot, sIdx) => {
-        const myStatus = activePlayer && slot.votes ? slot.votes[activePlayer] : undefined;
-        let myCls = '', myMark = 'Cliquer pour cocher';
-        if (myStatus === true) { myCls = 'is-present'; myMark = 'Présent ✓'; }
-        else if (myStatus === false) { myCls = 'is-absent'; myMark = 'Absent ✕'; }
-        else if (myStatus === 'maybe') { myCls = 'is-maybe'; myMark = 'Pas sûr ?'; }
-
-        gridHtml += `
-          <div class="slot-card">
-            <div class="slot-title-bar">
-              <input type="text" class="slot-title-input" value="${escapeAttr(slot.title)}" data-day="${d.name}" data-sidx="${sIdx}">
-              <button class="btn-del-slot" data-delday="${d.name}" data-delsidx="${sIdx}">×</button>
-            </div>
-        `;
-
-        if (activePlayer) {
-          gridHtml += `
-            <div class="quick-vote-box">
-              <button class="quick-vote-btn ${myCls}" data-voteday="${d.name}" data-votesidx="${sIdx}">
-                <span>${escapeHtml(activePlayer)}</span>
-                <span>${myMark}</span>
-              </button>
-            </div>
-          `;
-        } else {
-          gridHtml += `
-            <div style="font-size:11px; color:var(--muted); font-style:italic; margin-bottom:8px; padding:6px; background:rgba(255,255,255,0.02); border-radius:6px; text-align:center;">
-              👆 Sélectionne ton profil en haut pour voter ici
-            </div>
-          `;
-        }
-
-        gridHtml += `<div class="voters-summary">`;
-        state.players.forEach(p => {
-          const st = slot.votes ? slot.votes[p] : undefined;
-          let badgeCls = '', badgeMark = '·';
-          if (st === true) { badgeCls = 'is-present'; badgeMark = '✓'; }
-          else if (st === false) { badgeCls = 'is-absent'; badgeMark = '✕'; }
-          else if (st === 'maybe') { badgeCls = 'is-maybe'; badgeMark = '?'; }
-
-          gridHtml += `<span class="mini-badge ${badgeCls}">${escapeHtml(p)} ${badgeMark}</span>`;
-        });
-        gridHtml += `</div></div>`;
-      });
-
-      gridHtml += `</div></div>`;
-    });
-
-    daysGrid.innerHTML = gridHtml;
-    renderSecondarySections();
-    attachEvents();
-  }
-
-  function attachEvents() {
-    squadList.querySelectorAll('[data-selectplayer]').forEach(card => {
-      card.onclick = (e) => {
-        if (e.target.classList.contains('profile-remove')) return;
-        activePlayer = card.dataset.selectplayer;
-        render();
-      };
-    });
-
-    squadList.querySelectorAll('[data-delplayer]').forEach(btn => {
-      btn.onclick = (e) => {
-        e.stopPropagation();
-        playerToDelete = btn.dataset.delplayer;
-        modalText.textContent = `Voulez-vous vraiment supprimer ${playerToDelete} de la squad ?`;
-        confirmModal.classList.add('active');
-      };
-    });
-
-    daysGrid.querySelectorAll('[data-voteday]').forEach(btn => {
-      btn.onclick = () => {
-        if (!canAccessPlanning() || !activePlayer) return;
-        const day = btn.dataset.voteday;
-        const idx = parseInt(btn.dataset.votesidx, 10);
-        const slot = getActiveState().days[day].slots[idx];
-
-        if (!slot.votes) slot.votes = {};
-        const cur = slot.votes[activePlayer];
-
-        if (cur === undefined) slot.votes[activePlayer] = true;
-        else if (cur === true) slot.votes[activePlayer] = false;
-        else if (cur === false) slot.votes[activePlayer] = 'maybe';
-        else delete slot.votes[activePlayer];
-
-        saveAndRender();
-      };
-    });
-
-    daysGrid.querySelectorAll('[data-addslot]').forEach(btn => {
-      btn.onclick = () => {
-        if (!canAccessPlanning()) return;
-        const day = btn.dataset.addslot;
-        getActiveState().days[day].slots.push({ title: "21h - 23h", votes: {} });
-        saveAndRender();
-      };
-    });
-
-    daysGrid.querySelectorAll('[data-delday]').forEach(btn => {
-      btn.onclick = () => {
-        if (!canAccessPlanning()) return;
-        const day = btn.dataset.delday;
-        const idx = parseInt(btn.dataset.delsidx, 10);
-        getActiveState().days[day].slots.splice(idx, 1);
-        saveAndRender();
-      };
-    });
-
-    daysGrid.querySelectorAll('.slot-title-input').forEach(inp => {
-      inp.onchange = () => {
-        if (!canAccessPlanning()) return;
-        const day = inp.dataset.day;
-        const idx = parseInt(inp.dataset.sidx, 10);
-        getActiveState().days[day].slots[idx].title = inp.value;
-        saveAndRender();
-      };
-    });
-  }
-
-  btnAddRoster.onclick = () => {
-    const pseudo = rosterPseudo.value.trim();
-    if (!pseudo) return;
-    appState.roster.push({
-      pseudo,
-      role: rosterRole.value.trim() || "Membre",
-      game: rosterGame.value,
-      note: rosterNote.value.trim()
-    });
-    rosterPseudo.value = ''; rosterRole.value = ''; rosterNote.value = '';
-    saveAndRender();
-  };
-
-  btnAddNews.onclick = () => {
-    const title = newsTitle.value.trim();
-    if (!title) return;
-    appState.actus.unshift({
-      title,
-      type: newsType.value,
-      date: newsDate.value.trim(),
-      desc: newsDesc.value.trim()
-    });
-    newsTitle.value = ''; newsDate.value = ''; newsDesc.value = '';
-    saveAndRender();
-  };
-
-  btnAddMedia.onclick = () => {
-    const title = mediaTitle.value.trim();
-    if (!title) return;
-    appState.medias.unshift({
-      title,
-      tag: mediaTag.value.trim() || "Média",
-      url: mediaUrl.value.trim()
-    });
-    mediaTitle.value = ''; mediaTag.value = ''; mediaUrl.value = '';
-    saveAndRender();
-  };
-
-  btnAddPartner.onclick = () => {
-    const name = partnerName.value.trim();
-    if (!name) return;
-    appState.partners.push({
-      name,
-      type: partnerType.value,
-      desc: partnerDesc.value.trim()
-    });
-    partnerName.value = ''; partnerDesc.value = '';
-    saveAndRender();
-  };
-
-  btnAddApp.onclick = () => {
-    const pseudo = appPseudo.value.trim();
-    if (!pseudo) return;
-    appState.applications.unshift({
-      pseudo,
-      role: appRole.value,
-      info: appInfo.value.trim()
-    });
-    appPseudo.value = ''; appInfo.value = '';
-    saveAndRender();
-  };
-
-  btnOpenSummary.onclick = () => {
-    if (!canAccessPlanning()) return;
-    const state = getActiveState();
-    const dates = getWeekDateStrings();
-    let html = '';
-
-    dates.forEach(d => {
-      const dayData = (state.days && state.days[d.name]) ? state.days[d.name] : { slots: [] };
-      html += `
-        <div class="summary-day-block">
-          <div class="summary-day-title">${d.name} (${d.dateStr})</div>
-      `;
-
-      if (!dayData.slots || dayData.slots.length === 0) {
-        html += `<div style="font-size:12px; color:var(--muted);">Aucun créneau.</div>`;
-      } else {
-        dayData.slots.forEach(slot => {
-          html += `
-            <div class="summary-slot-item">
-              <div class="summary-slot-name">⏰ ${escapeHtml(slot.title)}</div>
-              <div class="voters-summary">
-          `;
-
-          if (!state.players || state.players.length === 0) {
-            html += `<span style="font-size:11px; color:var(--muted);">Pas de joueurs</span>`;
-          } else {
-            state.players.forEach(p => {
-              const st = slot.votes ? slot.votes[p] : undefined;
-              let badgeCls = '', badgeMark = 'Non renseigné';
-              if (st === true) { badgeCls = 'is-present'; badgeMark = 'Présent(e) ✓'; }
-              else if (st === false) { badgeCls = 'is-absent'; badgeMark = 'Absent(e) ✕'; }
-              else if (st === 'maybe') { badgeCls = 'is-maybe'; badgeMark = 'Pas sûr ?'; }
-
-              html += `<span class="mini-badge ${badgeCls}">${escapeHtml(p)} : ${badgeMark}</span>`;
-            });
-          }
-
-          html += `</div></div>`;
-        });
-      }
-
-      html += `</div>`;
-    });
-
-    summaryContent.innerHTML = html;
-    summaryModal.classList.add('active');
-  };
-
-  btnCloseSummary.onclick = () => summaryModal.classList.remove('active');
-  btnCancelDelete.onclick = () => { playerToDelete = null; confirmModal.classList.remove('active'); };
-
-  btnConfirmDelete.onclick = () => {
-    if (!canAccessPlanning()) return;
-    if (playerToDelete) {
-      const state = getActiveState();
-      state.players = state.players.filter(p => p !== playerToDelete);
-      if (activePlayer === playerToDelete) activePlayer = null;
-      playerToDelete = null;
-      confirmModal.classList.remove('active');
-      saveAndRender();
-    }
-  };
-
-  btnAddPlayer.onclick = () => {
-    if (!canAccessPlanning()) return;
-    const val = inputName.value.trim();
-    if (!val) return;
-    const state = getActiveState();
-    if (!state.players) state.players = [];
-    if (!state.players.includes(val)) {
-      state.players.push(val);
-      activePlayer = val;
-    }
-    inputName.value = '';
-    saveAndRender();
-  };
-
-  inputName.onkeydown = (e) => {
-    if (e.key === 'Enter') btnAddPlayer.click();
-  };
-
-  tabBtns.forEach(btn => {
-    btn.onclick = () => {
-      currentGame = btn.dataset.game;
-      tabBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-
-      if (currentGame === 'valorant') {
-        document.documentElement.style.setProperty('--current-accent', 'var(--accent-val)');
-        titleHeader.textContent = 'VALORANT';
-      } else {
-        document.documentElement.style.setProperty('--current-accent', 'var(--accent-lol)');
-        titleHeader.textContent = 'LEAGUE OF LEGENDS';
-      }
-      render();
-    };
   });
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  }
-  function escapeAttr(s) { return escapeHtml(s); }
-
-  let dbRef = null;
-
-  function saveAndRender() {
-    render();
-    if (dbRef) {
-      set(dbRef, appState);
+  document.getElementById('daysGrid').addEventListener('click', (e) => {
+    const addSlotIdx = e.target.dataset.addSlot;
+    if (addSlotIdx !== undefined) {
+      state.days[Number(addSlotIdx)].slots.push({ title: 'Nouveau créneau', votes: {} });
+      renderPlanning();
+      return;
     }
-  }
-
-  try {
-    const savedSession = sessionStorage.getItem('the_army_discord_session');
-    if (savedSession) {
-      sessionDiscord = JSON.parse(savedSession);
+    const delSlotKey = e.target.dataset.delSlot;
+    if (delSlotKey) {
+      const [d, s] = delSlotKey.split('-').map(Number);
+      state.days[d].slots.splice(s, 1);
+      renderPlanning();
+      return;
     }
-  } catch {}
+    const voteBtn = e.target.closest('[data-vote]');
+    if (voteBtn) {
+      if (!state.activePlayer) return;
+      const [d, s] = voteBtn.dataset.vote.split('-').map(Number);
+      const slot = state.days[d].slots[s];
+      const order = [null, 'present', 'maybe', 'absent'];
+      const current = slot.votes[state.activePlayer] || null;
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      if (next) slot.votes[state.activePlayer] = next;
+      else delete slot.votes[state.activePlayer];
+      renderPlanning();
+    }
+  });
 
-  try {
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    dbRef = ref(db, 'squad_planning_v3');
+  document.getElementById('daysGrid').addEventListener('input', (e) => {
+    const key = e.target.dataset.slotTitle;
+    if (!key) return;
+    const [d, s] = key.split('-').map(Number);
+    state.days[d].slots[s].title = e.target.value;
+  });
 
-    onValue(dbRef, (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        appState = { ...appState, ...data };
-        ['valorant', 'lol'].forEach(game => {
-          if (!appState[game]) {
-            appState[game] = { weekId: currentWeekId, players: [], days: {} };
-          } else if (appState[game].weekId !== currentWeekId) {
-            appState[game].weekId = currentWeekId;
-            appState[game].days = {};
-          }
-        });
-      }
-      render();
-      syncText.textContent = "Connecté & synchronisé en direct.";
-    }, () => {
-      syncText.textContent = "Mode local activé.";
-      render();
-    });
-  } catch(e) {
-    syncText.textContent = "Mode local activé.";
-    render();
+  document.getElementById('btnOpenSummary').addEventListener('click', () => {
+    const container = document.getElementById('summaryContent');
+    container.innerHTML = state.days.map((day) => `
+      <div class="summary-day-block">
+        <div class="summary-day-title">${escapeHtml(day.name)}</div>
+        ${day.slots.map((slot) => {
+          const entries = Object.entries(slot.votes || {});
+          const text = entries.length
+            ? entries.map(([u, v]) => `${escapeHtml(u)} (${v === 'present' ? '✓' : v === 'absent' ? '✕' : '?'})`).join(', ')
+            : 'Aucun vote';
+          return `<div class="summary-slot-item"><div class="summary-slot-name">${escapeHtml(slot.title)}</div><div>${text}</div></div>`;
+        }).join('')}
+      </div>
+    `).join('');
+    document.getElementById('summaryModal').classList.add('active');
+  });
+
+  document.getElementById('btnCloseSummary').addEventListener('click', () => {
+    document.getElementById('summaryModal').classList.remove('active');
+  });
+
+  document.getElementById('btnAddRoster').addEventListener('click', () => {
+    const pseudo = document.getElementById('rosterPseudo').value.trim();
+    const role = document.getElementById('rosterRole').value.trim();
+    const game = document.getElementById('rosterGame').value;
+    const note = document.getElementById('rosterNote').value.trim();
+    if (!pseudo || !role) return;
+    state.roster.push({ pseudo, role, game, note });
+    document.getElementById('rosterPseudo').value = '';
+    document.getElementById('rosterRole').value = '';
+    document.getElementById('rosterNote').value = '';
+    renderCards();
+  });
+
+  document.getElementById('btnAddNews').addEventListener('click', () => {
+    const title = document.getElementById('newsTitle').value.trim();
+    const type = document.getElementById('newsType').value;
+    const date = document.getElementById('newsDate').value.trim();
+    const desc = document.getElementById('newsDesc').value.trim();
+    if (!title || !desc) return;
+    state.news.push({ title, type, date, desc });
+    document.getElementById('newsTitle').value = '';
+    document.getElementById('newsDate').value = '';
+    document.getElementById('newsDesc').value = '';
+    renderCards();
+  });
+
+  document.getElementById('btnAddMedia').addEventListener('click', () => {
+    const title = document.getElementById('mediaTitle').value.trim();
+    const tag = document.getElementById('mediaTag').value.trim();
+    const url = document.getElementById('mediaUrl').value.trim();
+    if (!title) return;
+    state.media.push({ title, tag, url });
+    document.getElementById('mediaTitle').value = '';
+    document.getElementById('mediaTag').value = '';
+    document.getElementById('mediaUrl').value = '';
+    renderCards();
+  });
+
+  document.getElementById('btnAddPartner').addEventListener('click', () => {
+    const name = document.getElementById('partnerName').value.trim();
+    const type = document.getElementById('partnerType').value;
+    const desc = document.getElementById('partnerDesc').value.trim();
+    if (!name) return;
+    state.partners.push({ name, type, desc });
+    document.getElementById('partnerName').value = '';
+    document.getElementById('partnerDesc').value = '';
+    renderCards();
+  });
+
+  document.getElementById('btnAddApp').addEventListener('click', () => {
+    const pseudo = document.getElementById('appPseudo').value.trim();
+    const role = document.getElementById('appRole').value;
+    const info = document.getElementById('appInfo').value.trim();
+    if (!pseudo || !info) return;
+    state.apps.push({ pseudo, role, info });
+    document.getElementById('appPseudo').value = '';
+    document.getElementById('appInfo').value = '';
+    renderCards();
+  });
+
+  document.getElementById('btnCopyInvite').addEventListener('click', async () => {
+    const href = document.getElementById('discordInviteLink').href;
+    try {
+      await navigator.clipboard.writeText(href);
+      document.getElementById('copyFeedback').textContent = '✓';
+      setTimeout(() => { document.getElementById('copyFeedback').textContent = ''; }, 1500);
+    } catch {}
+  });
+
+  document.getElementById('btnLoadWidget').addEventListener('click', () => {
+    const guildId = document.getElementById('discordServerIdInput').value.trim();
+    const box = document.getElementById('discordWidgetContainer');
+    if (!guildId) return;
+    box.innerHTML = `<iframe src="https://discord.com/widget?id=${encodeURIComponent(guildId)}&theme=dark" width="100%" height="340" allowtransparency="true" frameborder="0" sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"></iframe>`;
+  });
+
+  function runSearch() {
+    const q = document.getElementById('globalSearch').value.trim().toLowerCase();
+    const cat = document.getElementById('filterCategory').value;
+    const box = document.getElementById('searchResultsBox');
+    if (!q && cat === 'all') {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+    const items = [];
+    if (cat === 'all' || cat === 'roster') {
+      state.roster.forEach((r) => items.push(`Roster : ${r.pseudo} (${r.role} - ${r.game})`));
+    }
+    if (cat === 'all' || cat === 'actus') {
+      state.news.forEach((n) => items.push(`Actu : ${n.title} — ${n.desc}`));
+    }
+    if (cat === 'all' || cat === 'medias') {
+      state.media.forEach((m) => items.push(`Média : ${m.title} (${m.tag || ''})`));
+    }
+    if (cat === 'all' || cat === 'partners') {
+      state.partners.forEach((p) => items.push(`Partenaire : ${p.name} (${p.type})`));
+    }
+    const filtered = q ? items.filter((line) => line.toLowerCase().includes(q)) : items;
+    box.style.display = 'flex';
+    box.innerHTML = filtered.length
+      ? filtered.map((line) => `<div class="info-card"><span>${escapeHtml(line)}</span></div>`).join('')
+      : `<div class="info-card"><span style="color:var(--muted);">Aucun résultat trouvé.</span></div>`;
   }
 
-  await handleDiscordCallbackIfNeeded();
-  applyAuthUI();
-  render();
+  document.getElementById('globalSearch').addEventListener('input', runSearch);
+  document.getElementById('filterCategory').addEventListener('change', runSearch);
+
+  renderAuthState();
+  renderCards();
+  renderPlanning();
 </script>
 </body>
 </html>
