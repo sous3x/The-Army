@@ -347,7 +347,6 @@
       white-space: pre-line;
     }
 
-    /* PLANNING COMPACT */
     .roster-toolbar {
       margin-top: 18px;
       display: flex;
@@ -531,7 +530,7 @@
     <!-- ROSTER TRY -->
     <section class="panel" id="panel-try">
       <h2>Roster Try</h2>
-      <p class="muted">Espace et planning compact réservés au roster <strong>Try</strong>.</p>
+      <p class="muted">Planning commun du roster <strong>Try</strong>.</p>
 
       <div class="lock-box" id="lock-try">
         <h3>Accès réservé — Rôle Try requis</h3>
@@ -552,7 +551,7 @@
           </div>
         </form>
         <p class="muted" id="tryAlreadyMsg" style="display: none; margin-top: 12px;">
-          ✅ Tu es déjà inscrit dans le Roster Try : tu peux remplir uniquement ton propre planning ci-dessous.
+          ✅ Tu es déjà inscrit dans le Roster Try : remplis ton planning ci-dessous.
         </p>
 
         <div class="roster-toolbar">
@@ -573,7 +572,7 @@
     <!-- ROSTER TRY GC -->
     <section class="panel" id="panel-try-gc">
       <h2>Roster Try GC</h2>
-      <p class="muted">Espace et planning compact réservés au roster <strong>Try GC</strong>.</p>
+      <p class="muted">Planning commun du roster <strong>Try GC</strong>.</p>
 
       <div class="lock-box" id="lock-try-gc">
         <h3>Accès réservé — Rôle Try GC requis</h3>
@@ -594,7 +593,7 @@
           </div>
         </form>
         <p class="muted" id="tryGcAlreadyMsg" style="display: none; margin-top: 12px;">
-          ✅ Tu es déjà inscrit dans le Roster Try GC : tu peux remplir uniquement ton propre planning ci-dessous.
+          ✅ Tu es déjà inscrit dans le Roster Try GC : remplis ton planning ci-dessous.
         </p>
 
         <div class="roster-toolbar">
@@ -614,8 +613,8 @@
   </main>
 
   <script>
-    const STORAGE_KEY = "the_army_v5_data";
-    const SEEN_STORAGE_KEY = "the_army_v5_seen_news";
+    const STORAGE_KEY = "the_army_v6_data";
+    const SEEN_STORAGE_KEY = "the_army_v6_seen_news";
     const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
     const SLOTS = ["19h–20h", "20h–21h", "21h–22h", "22h–23h"];
     const STATES = ["none", "present", "absent", "maybe"];
@@ -631,7 +630,7 @@
         }
       ],
       rosters: {
-        try: [],      // { id, ownerKey, pseudo, info, slots: { "Lun|19h–20h": "present" } }
+        try: [],
         "try-gc": []
       }
     };
@@ -758,6 +757,26 @@
       renderActus();
     }
 
+    async function loadRosterFromServer(rosterKey) {
+      const isTry = rosterKey === "try";
+      const canAccess = isTry ? authState.canAccessTry : authState.canAccessTryGc;
+      if (!canAccess) return;
+
+      try {
+        const res = await fetch(`/api/rosters/${encodeURIComponent(rosterKey)}`, {
+          credentials: "same-origin"
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json.members)) {
+            data.rosters[rosterKey] = json.members;
+            saveData();
+          }
+        }
+      } catch {}
+      renderRosterSection(rosterKey);
+    }
+
     async function refreshAuth() {
       try {
         const res = await fetch("/api/me", { credentials: "same-origin" });
@@ -780,6 +799,10 @@
       } catch {}
       renderAuth();
       renderAll();
+      await Promise.all([
+        loadRosterFromServer("try"),
+        loadRosterFromServer("try-gc")
+      ]);
     }
 
     function renderAuth() {
@@ -910,7 +933,7 @@
 
       const list = data.rosters[rosterKey] || [];
       const actor = getActorKey();
-      const myEntry = list.find((m) => m.ownerKey === actor);
+      const myEntry = list.find((m) => (m.ownerId || m.ownerKey) === actor);
 
       const formEl = document.getElementById(isTry ? "tryAddForm" : "tryGcAddForm");
       const alreadyMsgEl = document.getElementById(isTry ? "tryAlreadyMsg" : "tryGcAlreadyMsg");
@@ -928,7 +951,7 @@
 
       if (authState.isFounder && showAllMode[rosterKey]) {
         containerEl.innerHTML = list.length
-          ? list.map((m) => renderMemberTable(rosterKey, m, m.ownerKey === actor || authState.isFounder)).join("")
+          ? list.map((m) => renderMemberTable(rosterKey, m, (m.ownerId || m.ownerKey) === actor || authState.isFounder)).join("")
           : `<p class="muted" style="margin-top:16px;">Personne inscrit dans ce roster pour l'instant.</p>`;
         return;
       }
@@ -940,18 +963,18 @@
       }
     }
 
-    window.toggleAllView = function (rosterKey) {
+    window.toggleAllView = async function (rosterKey) {
       if (!authState.isFounder) return;
       showAllMode[rosterKey] = !showAllMode[rosterKey];
-      renderRosterSection(rosterKey);
+      await loadRosterFromServer(rosterKey);
     };
 
-    window.cycleSlot = function (rosterKey, memberId, slotKey) {
+    window.cycleSlot = async function (rosterKey, memberId, slotKey) {
       const list = data.rosters[rosterKey] || [];
       const member = list.find((m) => m.id === memberId);
       if (!member) return;
       const actor = getActorKey();
-      if (member.ownerKey !== actor && !authState.isFounder) return;
+      if ((member.ownerId || member.ownerKey) !== actor && !authState.isFounder) return;
 
       member.slots = member.slots || {};
       const current = member.slots[slotKey] || "none";
@@ -963,33 +986,84 @@
       }
       saveData();
       renderRosterSection(rosterKey);
+
+      try {
+        const res = await fetch(`/api/rosters/${encodeURIComponent(rosterKey)}/slot`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ memberId, slotKey, state: next })
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json.members)) {
+            data.rosters[rosterKey] = json.members;
+            saveData();
+            renderRosterSection(rosterKey);
+          }
+        }
+      } catch {}
     };
 
-    window.removeRosterMember = function (rosterKey, memberId) {
+    window.removeRosterMember = async function (rosterKey, memberId) {
       if (!authState.isFounder) return;
       data.rosters[rosterKey] = (data.rosters[rosterKey] || []).filter((m) => m.id !== memberId);
       saveData();
       renderRosterSection(rosterKey);
+
+      try {
+        const res = await fetch(`/api/rosters/${encodeURIComponent(rosterKey)}/${encodeURIComponent(memberId)}`, {
+          method: "DELETE",
+          credentials: "same-origin"
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json.members)) {
+            data.rosters[rosterKey] = json.members;
+            saveData();
+            renderRosterSection(rosterKey);
+          }
+        }
+      } catch {}
     };
 
     function handleAddMember(rosterKey, pseudoInputId, infoInputId, formId) {
-      document.getElementById(formId).addEventListener("submit", (e) => {
+      document.getElementById(formId).addEventListener("submit", async (e) => {
         e.preventDefault();
         const isTry = rosterKey === "try";
         const canAccess = isTry ? authState.canAccessTry : authState.canAccessTryGc;
         if (!canAccess) return;
 
         const actor = getActorKey();
-        const exists = (data.rosters[rosterKey] || []).some((m) => m.ownerKey === actor);
+        const exists = (data.rosters[rosterKey] || []).some((m) => (m.ownerId || m.ownerKey) === actor);
         if (exists) return;
 
         const pseudo = document.getElementById(pseudoInputId).value.trim();
         const info = document.getElementById(infoInputId).value.trim();
         if (!pseudo) return;
 
+        try {
+          const res = await fetch(`/api/rosters/${encodeURIComponent(rosterKey)}/join`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ pseudo, info })
+          });
+          if (res.ok) {
+            const json = await res.json();
+            if (Array.isArray(json.members)) {
+              data.rosters[rosterKey] = json.members;
+              saveData();
+              e.target.reset();
+              renderRosterSection(rosterKey);
+              return;
+            }
+          }
+        } catch {}
+
         data.rosters[rosterKey].push({
           id: String(Date.now()),
-          ownerKey: actor,
+          ownerId: actor,
           pseudo,
           info,
           slots: {}

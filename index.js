@@ -14,6 +14,7 @@ const {
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const DATA_FILE = path.join(__dirname, "army-data.json");
 
 // IDs et noms de rôles Discord — The Army
 const GUILD_ID = process.env.DISCORD_GUILD_ID || "1531629081999708160";
@@ -40,6 +41,57 @@ const SESSION_SECRET =
   process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
 
 app.use(express.json());
+
+// --- DONNÉES RÈGLEMENT, ACTUALITÉS & PLANNINGS COMMUNS ---
+let rulesContent = "Bienvenue sur The Army. Respect, entraide et bonne ambiance.";
+let newsItems = [];
+const rostersStore = {
+  try: [],
+  "try-gc": []
+};
+
+function loadPersistedData() {
+  try {
+    if (!fs.existsSync(DATA_FILE)) return;
+    const raw = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+    if (typeof raw.rulesContent === "string") {
+      rulesContent = raw.rulesContent;
+    }
+    if (Array.isArray(raw.newsItems)) {
+      newsItems = raw.newsItems;
+    }
+    if (raw.rostersStore && typeof raw.rostersStore === "object") {
+      rostersStore.try = Array.isArray(raw.rostersStore.try) ? raw.rostersStore.try : [];
+      rostersStore["try-gc"] = Array.isArray(raw.rostersStore["try-gc"])
+        ? raw.rostersStore["try-gc"]
+        : [];
+    }
+  } catch (err) {
+    console.error("Erreur lecture army-data.json :", err.message);
+  }
+}
+
+function savePersistedData() {
+  try {
+    fs.writeFileSync(
+      DATA_FILE,
+      JSON.stringify(
+        {
+          rulesContent,
+          newsItems,
+          rostersStore
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+  } catch (err) {
+    console.error("Erreur sauvegarde army-data.json :", err.message);
+  }
+}
+
+loadPersistedData();
 
 // --- BOT DISCORD ---
 const client = new Client({
@@ -351,14 +403,6 @@ async function requireFounder(req, res, next) {
   next();
 }
 
-// --- DONNÉES RÈGLEMENT, ACTUALITÉS & PLANNINGS COMMUNS ---
-let rulesContent = "Bienvenue sur The Army. Respect, entraide et bonne ambiance.";
-let newsItems = [];
-const rostersStore = {
-  try: [],
-  "try-gc": []
-};
-
 // --- ROUTES EXPRESS ---
 app.get("/", (req, res) => {
   const htmlPath = path.join(__dirname, "index.html");
@@ -406,6 +450,7 @@ app.put("/api/rules", requireFounder, (req, res) => {
     return res.status(400).json({ error: "Contenu du règlement invalide." });
   }
   rulesContent = req.body.content;
+  savePersistedData();
   res.json({ ok: true, content: rulesContent });
 });
 
@@ -440,6 +485,7 @@ app.post("/api/news", requireFounder, (req, res) => {
     seenBy: []
   };
   newsItems.unshift(item);
+  savePersistedData();
   res.status(201).json({
     ok: true,
     item: {
@@ -465,6 +511,7 @@ app.post("/api/news/:id/seen", (req, res) => {
   const alreadySeen = item.seenBy.includes(viewerId);
   if (!alreadySeen) {
     item.seenBy.push(viewerId);
+    savePersistedData();
   }
   res.json({
     ok: true,
@@ -479,6 +526,7 @@ app.delete("/api/news/:id", requireFounder, (req, res) => {
   if (newsItems.length === before) {
     return res.status(404).json({ error: "Actualité introuvable." });
   }
+  savePersistedData();
   res.json({ ok: true });
 });
 
@@ -533,6 +581,7 @@ app.post("/api/rosters/:key/join", async (req, res) => {
     slots: {}
   };
   rostersStore[key].push(member);
+  savePersistedData();
 
   const members = ctx.perms.isFounder
     ? rostersStore[key]
@@ -572,6 +621,7 @@ app.post("/api/rosters/:key/slot", async (req, res) => {
   } else {
     member.slots[slotKey] = state;
   }
+  savePersistedData();
 
   const members = ctx.perms.isFounder
     ? rostersStore[key]
@@ -586,6 +636,7 @@ app.delete("/api/rosters/:key/:memberId", requireFounder, (req, res) => {
     return res.status(404).json({ error: "Roster introuvable." });
   }
   rostersStore[key] = rostersStore[key].filter((m) => m.id !== req.params.memberId);
+  savePersistedData();
   res.json({ ok: true, members: rostersStore[key] });
 });
 
