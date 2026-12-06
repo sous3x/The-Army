@@ -4,22 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>The Army — QG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0f1324;
-      --surface: #181e36;
-      --surface-2: #222b4d;
-      --text: #f8fafc;
-      --muted: #b4c0dc;
+      --bg: #f6f8ff;
+      --surface: rgba(255, 255, 255, 0.9);
+      --surface-2: #eef2ff;
+      --text: #161b33;
+      --muted: #5a6482;
       --accent: #6366f1;
       --accent-hover: #4f46e5;
       --pink: #ec4899;
-      --teal: #14b8a6;
+      --mint: #10b981;
       --discord: #5865f2;
       --discord-hover: #4752c4;
-      --warn: #fbbf24;
-      --border: rgba(255, 255, 255, 0.12);
-      --radius: 16px;
+      --warn: #f59e0b;
+      --border: rgba(99, 102, 241, 0.14);
+      --shadow-sm: 0 8px 24px rgba(79, 70, 229, 0.08);
+      --shadow-md: 0 16px 36px rgba(236, 72, 153, 0.12);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --radius: 20px;
     }
 
     * {
@@ -29,24 +35,32 @@
     }
 
     body {
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: "Outfit", system-ui, -apple-system, sans-serif;
       background:
-        radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.22), transparent 42%),
-        radial-gradient(circle at 88% 12%, rgba(236, 72, 153, 0.16), transparent 40%),
+        radial-gradient(circle at 8% 10%, rgba(99, 102, 241, 0.18), transparent 40%),
+        radial-gradient(circle at 92% 8%, rgba(236, 72, 153, 0.16), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.12), transparent 45%),
         var(--bg);
       color: var(--text);
-      line-height: 1.55;
+      line-height: 1.6;
       min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .brand {
+      font-family: "Fredoka", "Outfit", sans-serif;
     }
 
     header {
-      background: rgba(24, 30, 54, 0.88);
-      backdrop-filter: blur(12px);
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
       padding: 16px 24px;
       position: sticky;
       top: 0;
       z-index: 20;
+      box-shadow: 0 4px 20px rgba(99, 102, 241, 0.06);
     }
 
     .topbar {
@@ -60,10 +74,10 @@
     }
 
     .brand {
-      font-size: 1.35rem;
-      font-weight: 800;
-      letter-spacing: 0.3px;
-      background: linear-gradient(90deg, #a5b4fc, #f9a8d4);
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      background: linear-gradient(120deg, #4f46e5, #ec4899, #f59e0b);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -79,112 +93,111 @@
       display: none;
       align-items: center;
       gap: 10px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+      background: #ffffff;
+      border: 1.5px solid rgba(99, 102, 241, 0.22);
       border-radius: 999px;
-      padding: 5px 14px 5px 6px;
-      font-size: 0.92rem;
+      padding: 5px 15px 5px 6px;
+      font-size: 0.95rem;
       font-weight: 600;
+      box-shadow: var(--shadow-sm);
     }
 
     .profile-pill.visible {
       display: inline-flex;
-      animation: popIn 0.25s ease;
+      animation: popSpring 0.35s var(--ease);
     }
 
     .profile-avatar {
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       object-fit: cover;
-      background: var(--accent);
+      background: linear-gradient(135deg, var(--accent), var(--pink));
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       font-weight: 700;
       color: #fff;
     }
 
     .founder-tag {
-      font-size: 0.75rem;
-      padding: 2px 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 2px 9px;
       border-radius: 999px;
-      background: rgba(236, 72, 153, 0.22);
-      color: #fbcfe8;
-      border: 1px solid rgba(236, 72, 153, 0.4);
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.16), rgba(99, 102, 241, 0.16));
+      color: #be185d;
+      border: 1px solid rgba(236, 72, 153, 0.3);
     }
 
     .guest-badge {
-      font-size: 0.88rem;
+      font-size: 0.9rem;
+      font-weight: 500;
       color: var(--muted);
+      background: var(--surface-2);
+      padding: 6px 12px;
+      border-radius: 999px;
     }
 
     button, .btn-link {
-      font: inherit;
+      font-family: "Outfit", sans-serif;
       color: #fff;
       border: none;
-      border-radius: 10px;
-      padding: 8px 14px;
+      border-radius: 12px;
+      padding: 9px 15px;
       font-weight: 600;
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+      transition: transform 0.24s var(--ease), background 0.24s var(--ease), box-shadow 0.24s var(--ease);
     }
 
     button:hover:not(:disabled), .btn-link:hover {
-      transform: translateY(-1px);
+      transform: translateY(-2px);
     }
 
     button:active:not(:disabled), .btn-link:active {
-      transform: translateY(0);
+      transform: translateY(0) scale(0.98);
     }
 
     .btn-discord {
       background: var(--discord);
+      box-shadow: 0 6px 16px rgba(88, 101, 242, 0.22);
     }
 
     .btn-discord:hover {
       background: var(--discord-hover);
-      box-shadow: 0 6px 18px rgba(88, 101, 242, 0.35);
+      box-shadow: 0 10px 24px rgba(88, 101, 242, 0.34);
     }
 
     .btn-accent {
       background: linear-gradient(135deg, var(--accent), var(--pink));
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.26);
     }
 
     .btn-accent:hover {
-      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.35);
-    }
-
-    .btn-secondary {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-    }
-
-    .btn-secondary:hover {
-      background: #2c3761;
+      box-shadow: 0 12px 28px rgba(236, 72, 153, 0.32);
     }
 
     .btn-seen {
-      background: rgba(20, 184, 166, 0.16);
-      color: #99f6e4;
-      border: 1px solid rgba(20, 184, 166, 0.35);
-      padding: 6px 12px;
-      font-size: 0.85rem;
+      background: rgba(16, 185, 129, 0.14);
+      color: #047857;
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      padding: 7px 13px;
+      font-size: 0.86rem;
     }
 
     .btn-seen:hover:not(:disabled) {
-      background: rgba(20, 184, 166, 0.28);
+      background: rgba(16, 185, 129, 0.24);
     }
 
     .btn-seen:disabled {
-      opacity: 0.65;
+      opacity: 0.72;
       cursor: default;
+      background: rgba(16, 185, 129, 0.1);
     }
 
     nav {
@@ -192,7 +205,7 @@
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 9px;
     }
 
     .tab-btn {
@@ -200,21 +213,27 @@
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 7px 16px;
-      font-size: 0.92rem;
+      padding: 8px 17px;
+      font-size: 0.94rem;
+      box-shadow: none;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: #e2e8ff;
     }
 
     .tab-btn.active {
       background: linear-gradient(135deg, var(--accent), var(--pink));
       border-color: transparent;
       color: #fff;
-      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.28);
     }
 
     main {
       max-width: 1100px;
-      margin: 28px auto;
-      padding: 0 24px 56px;
+      margin: 30px auto;
+      padding: 0 24px 64px;
     }
 
     .panel {
@@ -223,13 +242,13 @@
 
     .panel.active {
       display: block;
-      animation: fadeSlide 0.25s ease;
+      animation: smoothEnter 0.34s var(--ease);
     }
 
-    @keyframes fadeSlide {
+    @keyframes smoothEnter {
       from {
         opacity: 0;
-        transform: translateY(6px);
+        transform: translateY(12px);
       }
       to {
         opacity: 1;
@@ -237,10 +256,10 @@
       }
     }
 
-    @keyframes popIn {
+    @keyframes popSpring {
       from {
         opacity: 0;
-        transform: scale(0.95);
+        transform: scale(0.92);
       }
       to {
         opacity: 1;
@@ -250,41 +269,45 @@
 
     .panel h2 {
       margin-bottom: 4px;
-      font-size: 1.45rem;
+      font-size: 1.65rem;
+      color: var(--text);
     }
 
     .muted {
       color: var(--muted);
-      font-size: 0.95rem;
+      font-size: 0.96rem;
     }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-      gap: 16px;
-      margin-top: 18px;
+      grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+      gap: 18px;
+      margin-top: 20px;
     }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px;
-      transition: transform 0.2s ease, border-color 0.2s ease;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.28s var(--ease), box-shadow 0.28s var(--ease), border-color 0.28s var(--ease);
     }
 
     .card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(165, 180, 252, 0.35);
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+      border-color: rgba(236, 72, 153, 0.28);
     }
 
     .card h3 {
       margin-bottom: 8px;
-      font-size: 1.08rem;
+      font-size: 1.15rem;
+      color: var(--text);
     }
 
     .card-footer {
-      margin-top: 14px;
+      margin-top: 16px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
@@ -293,24 +316,26 @@
     }
 
     .lock-box {
-      margin-top: 18px;
+      margin-top: 20px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-left: 4px solid var(--warn);
+      border-left: 5px solid var(--warn);
       border-radius: var(--radius);
-      padding: 20px;
+      padding: 22px;
       display: grid;
       gap: 12px;
+      box-shadow: var(--shadow-sm);
     }
 
     .form-box {
-      margin-top: 18px;
+      margin-top: 20px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px;
+      padding: 20px;
       display: grid;
-      gap: 12px;
+      gap: 13px;
+      box-shadow: var(--shadow-sm);
     }
 
     .form-row {
@@ -321,39 +346,43 @@
 
     input, textarea {
       width: 100%;
-      font: inherit;
+      font-family: "Outfit", sans-serif;
+      font-size: 0.96rem;
       color: var(--text);
       background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      transition: border-color 0.18s ease;
+      border: 1.5px solid transparent;
+      border-radius: 12px;
+      padding: 11px 14px;
+      transition: border-color 0.22s var(--ease), background 0.22s var(--ease), box-shadow 0.22s var(--ease);
     }
 
     input:focus, textarea:focus {
       outline: none;
-      border-color: #a5b4fc;
+      background: #ffffff;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.14);
     }
 
     .del-btn {
-      background: rgba(239, 68, 68, 0.16);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      padding: 6px 11px;
-      font-size: 0.84rem;
+      background: rgba(239, 68, 68, 0.12);
+      color: #b91c1c;
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      padding: 6px 12px;
+      font-size: 0.85rem;
     }
 
     .del-btn:hover {
-      background: rgba(239, 68, 68, 0.28);
+      background: rgba(239, 68, 68, 0.22);
     }
 
     .rules-box {
-      margin-top: 18px;
+      margin-top: 20px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 20px;
+      padding: 22px;
       white-space: pre-line;
+      box-shadow: var(--shadow-sm);
     }
   </style>
 </head>
@@ -479,8 +508,8 @@
   </main>
 
   <script>
-    const STORAGE_KEY = "the_army_v3_data";
-    const SEEN_STORAGE_KEY = "the_army_v3_seen_news";
+    const STORAGE_KEY = "the_army_v4_data";
+    const SEEN_STORAGE_KEY = "the_army_v4_seen_news";
 
     const initialData = {
       actus: [
@@ -580,9 +609,7 @@
             rulesText = json.content;
           }
         }
-      } catch {
-        // Garde le texte local en secours
-      }
+      } catch {}
       renderRules();
     }
 
@@ -608,9 +635,7 @@
             saveData();
           }
         }
-      } catch {
-        // Garde les actus locales en secours
-      }
+      } catch {}
       renderActus();
     }
 
@@ -632,9 +657,7 @@
             canManageNews: Boolean(info.canManageNews ?? info.isFounder)
           };
         }
-      } catch {
-        // Mode visiteur par défaut
-      }
+      } catch {}
       renderAuth();
       renderAll();
     }
@@ -739,9 +762,7 @@
           renderActus();
           return;
         }
-      } catch {
-        // Secours local
-      }
+      } catch {}
 
       const item = data.actus.find((x) => x.id === id);
       if (item) {
