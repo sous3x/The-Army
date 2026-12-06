@@ -1,7 +1,7 @@
 export default async function handler(req, res) {
   const { code } = req.query;
 
-  const {
+const {
     DISCORD_CLIENT_ID,
     DISCORD_CLIENT_SECRET,
     DISCORD_REDIRECT_URI,
