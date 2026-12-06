@@ -45,7 +45,7 @@
         radial-gradient(circle at 52% 88%, rgba(139, 92, 246, 0.45), transparent 52%),
         linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 52%, var(--bg-3) 100%);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.55;
       min-height: 100vh;
       overflow-x: hidden;
     }
@@ -67,7 +67,7 @@
     }
 
     .topbar {
-      max-width: 1100px;
+      max-width: 1120px;
       margin: 0 auto 14px;
       display: flex;
       flex-wrap: wrap;
@@ -79,7 +79,6 @@
     .brand {
       font-size: 1.55rem;
       font-weight: 700;
-      letter-spacing: 0.2px;
       background: linear-gradient(120deg, #fbcfe8, #c4b5fd, #93c5fd);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -174,7 +173,6 @@
 
     .btn-discord:hover {
       background: var(--discord-hover);
-      box-shadow: 0 12px 26px rgba(88, 101, 242, 0.42);
     }
 
     .btn-accent {
@@ -182,8 +180,14 @@
       box-shadow: 0 8px 22px rgba(236, 72, 153, 0.28);
     }
 
-    .btn-accent:hover {
-      box-shadow: 0 12px 28px rgba(168, 85, 247, 0.38);
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #fff;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.24);
     }
 
     .btn-seen {
@@ -194,18 +198,13 @@
       font-size: 0.86rem;
     }
 
-    .btn-seen:hover:not(:disabled) {
-      background: rgba(52, 211, 153, 0.32);
-    }
-
     .btn-seen:disabled {
       opacity: 0.72;
       cursor: default;
-      background: rgba(52, 211, 153, 0.14);
     }
 
     nav {
-      max-width: 1100px;
+      max-width: 1120px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -219,12 +218,6 @@
       border-radius: 999px;
       padding: 8px 17px;
       font-size: 0.94rem;
-      box-shadow: none;
-    }
-
-    .tab-btn:hover {
-      color: #fff;
-      background: rgba(255, 255, 255, 0.22);
     }
 
     .tab-btn.active {
@@ -235,8 +228,8 @@
     }
 
     main {
-      max-width: 1100px;
-      margin: 30px auto;
+      max-width: 1120px;
+      margin: 28px auto;
       padding: 0 24px 64px;
     }
 
@@ -250,71 +243,43 @@
     }
 
     @keyframes smoothEnter {
-      from {
-        opacity: 0;
-        transform: translateY(12px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     @keyframes popSpring {
-      from {
-        opacity: 0;
-        transform: scale(0.92);
-      }
-      to {
-        opacity: 1;
-        transform: scale(1);
-      }
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
     }
 
     .panel h2 {
       margin-bottom: 4px;
       font-size: 1.65rem;
-      color: #fff;
     }
 
     .muted {
       color: var(--muted);
-      font-size: 0.96rem;
+      font-size: 0.95rem;
     }
 
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
       gap: 18px;
-      margin-top: 20px;
+      margin-top: 18px;
     }
 
     .card {
       background: var(--surface);
       backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 20px;
+      padding: 18px;
       box-shadow: var(--shadow-sm);
-      transition: transform 0.28s var(--ease), box-shadow 0.28s var(--ease), border-color 0.28s var(--ease), background 0.28s var(--ease);
-    }
-
-    .card:hover {
-      transform: translateY(-4px);
-      background: var(--surface-hover);
-      box-shadow: var(--shadow-md);
-      border-color: rgba(251, 207, 232, 0.45);
-    }
-
-    .card h3 {
-      margin-bottom: 8px;
-      font-size: 1.15rem;
-      color: #fff;
     }
 
     .card-footer {
-      margin-top: 16px;
+      margin-top: 14px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
@@ -322,29 +287,25 @@
       justify-content: space-between;
     }
 
-    .lock-box {
-      margin-top: 20px;
-      background: var(--surface);
-      backdrop-filter: blur(14px);
-      border: 1px solid var(--border);
-      border-left: 5px solid var(--warn);
-      border-radius: var(--radius);
-      padding: 22px;
-      display: grid;
-      gap: 12px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .form-box {
-      margin-top: 20px;
+    .lock-box, .form-box, .rules-box {
+      margin-top: 18px;
       background: var(--surface);
       backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 20px;
-      display: grid;
-      gap: 13px;
       box-shadow: var(--shadow-sm);
+    }
+
+    .lock-box {
+      border-left: 5px solid var(--warn);
+      display: grid;
+      gap: 10px;
+    }
+
+    .form-box {
+      display: grid;
+      gap: 12px;
     }
 
     .form-row {
@@ -356,13 +317,12 @@
     input, textarea {
       width: 100%;
       font-family: "Outfit", sans-serif;
-      font-size: 0.96rem;
+      font-size: 0.95rem;
       color: #fff;
       background: rgba(255, 255, 255, 0.12);
       border: 1.5px solid rgba(255, 255, 255, 0.2);
       border-radius: 12px;
-      padding: 11px 14px;
-      transition: border-color 0.22s var(--ease), background 0.22s var(--ease), box-shadow 0.22s var(--ease);
+      padding: 10px 13px;
     }
 
     input::placeholder, textarea::placeholder {
@@ -373,7 +333,6 @@
       outline: none;
       background: rgba(255, 255, 255, 0.18);
       border-color: #f9a8d4;
-      box-shadow: 0 0 0 4px rgba(244, 114, 182, 0.22);
     }
 
     .del-btn {
@@ -381,22 +340,125 @@
       color: #fecaca;
       border: 1px solid rgba(248, 113, 113, 0.38);
       padding: 6px 12px;
-      font-size: 0.85rem;
-    }
-
-    .del-btn:hover {
-      background: rgba(248, 113, 113, 0.32);
+      font-size: 0.84rem;
     }
 
     .rules-box {
-      margin-top: 20px;
+      white-space: pre-line;
+    }
+
+    /* PLANNING COMPACT */
+    .roster-toolbar {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot-present { background: #34d399; }
+    .dot-absent { background: #f87171; }
+    .dot-maybe { background: #fbbf24; }
+
+    .schedule-wrap {
+      margin-top: 14px;
+      overflow-x: auto;
       background: var(--surface);
       backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 22px;
-      white-space: pre-line;
+      padding: 14px;
       box-shadow: var(--shadow-sm);
+    }
+
+    .schedule-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+      font-size: 0.85rem;
+    }
+
+    .schedule-table th, .schedule-table td {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 7px 6px;
+      text-align: center;
+    }
+
+    .schedule-table th {
+      background: rgba(255, 255, 255, 0.1);
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .slot-btn {
+      width: 100%;
+      padding: 6px 4px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .slot-btn.st-present {
+      background: rgba(52, 211, 153, 0.28);
+      color: #d1fae5;
+      border-color: rgba(52, 211, 153, 0.6);
+    }
+
+    .slot-btn.st-absent {
+      background: rgba(248, 113, 113, 0.28);
+      color: #fee2e2;
+      border-color: rgba(248, 113, 113, 0.6);
+    }
+
+    .slot-btn.st-maybe {
+      background: rgba(251, 191, 36, 0.28);
+      color: #fef3c7;
+      border-color: rgba(251, 191, 36, 0.65);
+    }
+
+    .member-block {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .member-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
     }
   </style>
 </head>
@@ -469,7 +531,7 @@
     <!-- ROSTER TRY -->
     <section class="panel" id="panel-try">
       <h2>Roster Try</h2>
-      <p class="muted">Espace dédié aux joueurs avec le rôle <strong>Try</strong>.</p>
+      <p class="muted">Espace et planning compact réservés au roster <strong>Try</strong>.</p>
 
       <div class="lock-box" id="lock-try">
         <h3>Accès réservé — Rôle Try requis</h3>
@@ -480,23 +542,38 @@
       </div>
 
       <div id="content-try" style="display: none;">
-        <form class="form-box" id="tryForm">
+        <form class="form-box" id="tryAddForm">
           <div class="form-row">
-            <input type="text" id="tryPseudo" placeholder="Pseudo du joueur" required />
-            <input type="text" id="tryInfo" placeholder="Poste / Infos" required />
+            <input type="text" id="tryPseudo" placeholder="Ton pseudo (1 seul ajout possible)" required />
+            <input type="text" id="tryInfo" placeholder="Perso / Poste (optionnel)" />
           </div>
           <div>
-            <button class="btn-accent" type="submit">Ajouter au Roster Try</button>
+            <button class="btn-accent" type="submit">Ajouter mon pseudo au Roster Try</button>
           </div>
         </form>
-        <div class="grid" id="tryList"></div>
+        <p class="muted" id="tryAlreadyMsg" style="display: none; margin-top: 12px;">
+          ✅ Tu es déjà inscrit dans le Roster Try : tu peux remplir uniquement ton propre planning ci-dessous.
+        </p>
+
+        <div class="roster-toolbar">
+          <div class="legend">
+            <span><i class="dot dot-present"></i> 1 clic : Présent</span>
+            <span><i class="dot dot-absent"></i> 2 clics : Absent</span>
+            <span><i class="dot dot-maybe"></i> 3 clics : Pas sûr</span>
+          </div>
+          <button class="btn-secondary" id="tryAllBtn" type="button" style="display: none;" onclick="toggleAllView('try')">
+            Voir le planning de tout le monde
+          </button>
+        </div>
+
+        <div id="tryScheduleContainer"></div>
       </div>
     </section>
 
     <!-- ROSTER TRY GC -->
     <section class="panel" id="panel-try-gc">
       <h2>Roster Try GC</h2>
-      <p class="muted">Espace dédié aux joueurs avec le rôle <strong>Try GC</strong>.</p>
+      <p class="muted">Espace et planning compact réservés au roster <strong>Try GC</strong>.</p>
 
       <div class="lock-box" id="lock-try-gc">
         <h3>Accès réservé — Rôle Try GC requis</h3>
@@ -507,23 +584,41 @@
       </div>
 
       <div id="content-try-gc" style="display: none;">
-        <form class="form-box" id="tryGcForm">
+        <form class="form-box" id="tryGcAddForm">
           <div class="form-row">
-            <input type="text" id="tryGcPseudo" placeholder="Pseudo du joueur" required />
-            <input type="text" id="tryGcInfo" placeholder="Poste / Infos" required />
+            <input type="text" id="tryGcPseudo" placeholder="Ton pseudo (1 seul ajout possible)" required />
+            <input type="text" id="tryGcInfo" placeholder="Perso / Poste (optionnel)" />
           </div>
           <div>
-            <button class="btn-accent" type="submit">Ajouter au Roster Try GC</button>
+            <button class="btn-accent" type="submit">Ajouter mon pseudo au Roster Try GC</button>
           </div>
         </form>
-        <div class="grid" id="tryGcList"></div>
+        <p class="muted" id="tryGcAlreadyMsg" style="display: none; margin-top: 12px;">
+          ✅ Tu es déjà inscrit dans le Roster Try GC : tu peux remplir uniquement ton propre planning ci-dessous.
+        </p>
+
+        <div class="roster-toolbar">
+          <div class="legend">
+            <span><i class="dot dot-present"></i> 1 clic : Présent</span>
+            <span><i class="dot dot-absent"></i> 2 clics : Absent</span>
+            <span><i class="dot dot-maybe"></i> 3 clics : Pas sûr</span>
+          </div>
+          <button class="btn-secondary" id="tryGcAllBtn" type="button" style="display: none;" onclick="toggleAllView('try-gc')">
+            Voir le planning de tout le monde
+          </button>
+        </div>
+
+        <div id="tryGcScheduleContainer"></div>
       </div>
     </section>
   </main>
 
   <script>
-    const STORAGE_KEY = "the_army_v4_data";
-    const SEEN_STORAGE_KEY = "the_army_v4_seen_news";
+    const STORAGE_KEY = "the_army_v5_data";
+    const SEEN_STORAGE_KEY = "the_army_v5_seen_news";
+    const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+    const SLOTS = ["19h–20h", "20h–21h", "21h–22h", "22h–23h"];
+    const STATES = ["none", "present", "absent", "maybe"];
 
     const initialData = {
       actus: [
@@ -535,15 +630,19 @@
           seenCount: 0
         }
       ],
-      tryRoster: [],
-      tryGcRoster: []
+      rosters: {
+        try: [],      // { id, ownerKey, pseudo, info, slots: { "Lun|19h–20h": "present" } }
+        "try-gc": []
+      }
     };
 
     let data = loadData();
     let seenNewsIds = loadSeenIds();
+    let showAllMode = { try: false, "try-gc": false };
     let rulesText = "1. Respect & bonne humeur : on s'entraide et on reste cool en toutes circonstances.\n2. Rôles & rosters : chacun son espace selon son rôle sur le serveur Discord.";
     let authState = {
       loggedIn: false,
+      userId: null,
       username: null,
       avatar: null,
       isFounder: false,
@@ -555,6 +654,10 @@
       canManageNews: false
     };
 
+    function getActorKey() {
+      return authState.userId || authState.username || "guest_local";
+    }
+
     function loadData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -562,8 +665,10 @@
         const parsed = JSON.parse(raw);
         return {
           actus: Array.isArray(parsed.actus) ? parsed.actus : initialData.actus,
-          tryRoster: Array.isArray(parsed.tryRoster) ? parsed.tryRoster : [],
-          tryGcRoster: Array.isArray(parsed.tryGcRoster) ? parsed.tryGcRoster : []
+          rosters: {
+            try: Array.isArray(parsed.rosters?.try) ? parsed.rosters.try : [],
+            "try-gc": Array.isArray(parsed.rosters?.["try-gc"]) ? parsed.rosters["try-gc"] : []
+          }
         };
       } catch {
         return structuredClone(initialData);
@@ -660,6 +765,7 @@
           const info = await res.json();
           authState = {
             loggedIn: Boolean(info.loggedIn),
+            userId: info.userId || null,
             username: info.username || null,
             avatar: info.avatar || null,
             isFounder: Boolean(info.isFounder),
@@ -708,6 +814,9 @@
 
       document.getElementById("lock-try-gc").style.display = authState.canAccessTryGc ? "none" : "grid";
       document.getElementById("content-try-gc").style.display = authState.canAccessTryGc ? "block" : "none";
+
+      document.getElementById("tryAllBtn").style.display = authState.isFounder ? "inline-flex" : "none";
+      document.getElementById("tryGcAllBtn").style.display = authState.isFounder ? "inline-flex" : "none";
     }
 
     function renderRules() {
@@ -741,23 +850,161 @@
         : `<p class="muted">Aucune actu pour le moment.</p>`;
     }
 
-    function renderRosterList(targetId, listKey) {
-      const el = document.getElementById(targetId);
-      const items = data[listKey];
-      el.innerHTML = items.length
-        ? items.map((m) => `
-          <div class="card">
-            <h3>${esc(m.pseudo)}</h3>
-            <p class="muted">${esc(m.info)}</p>
-            <button class="del-btn" type="button" onclick="delItem('${listKey}', '${esc(m.id)}')">Supprimer</button>
-          </div>
-        `).join("")
-        : `<p class="muted">Aucun joueur dans ce roster pour l'instant.</p>`;
+    function slotLabel(state) {
+      if (state === "present") return "Présent";
+      if (state === "absent") return "Absent";
+      if (state === "maybe") return "Pas sûr";
+      return "—";
     }
+
+    function renderMemberTable(rosterKey, member, canEditThisMember) {
+      return `
+        <div class="member-block">
+          <div class="member-head">
+            <div>
+              <strong>${esc(member.pseudo)}</strong>
+              ${member.info ? `<span class="muted"> · ${esc(member.info)}</span>` : ""}
+            </div>
+            ${authState.isFounder ? `<button class="del-btn" type="button" onclick="removeRosterMember('${rosterKey}', '${esc(member.id)}')">Supprimer</button>` : ""}
+          </div>
+          <div class="schedule-wrap" style="margin-top: 0; padding: 8px;">
+            <table class="schedule-table">
+              <thead>
+                <tr>
+                  <th>Créneau</th>
+                  ${DAYS.map((d) => `<th>${d}</th>`).join("")}
+                </tr>
+              </thead>
+              <tbody>
+                ${SLOTS.map((slot) => `
+                  <tr>
+                    <th>${slot}</th>
+                    ${DAYS.map((day) => {
+                      const key = `${day}|${slot}`;
+                      const st = member.slots?.[key] || "none";
+                      return `
+                        <td>
+                          <button
+                            class="slot-btn st-${st}"
+                            type="button"
+                            ${canEditThisMember ? `onclick="cycleSlot('${rosterKey}', '${esc(member.id)}', '${esc(key)}')"` : "disabled style='cursor:default;'"}
+                          >
+                            ${slotLabel(st)}
+                          </button>
+                        </td>
+                      `;
+                    }).join("")}
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRosterSection(rosterKey) {
+      const isTry = rosterKey === "try";
+      const canAccess = isTry ? authState.canAccessTry : authState.canAccessTryGc;
+      if (!canAccess) return;
+
+      const list = data.rosters[rosterKey] || [];
+      const actor = getActorKey();
+      const myEntry = list.find((m) => m.ownerKey === actor);
+
+      const formEl = document.getElementById(isTry ? "tryAddForm" : "tryGcAddForm");
+      const alreadyMsgEl = document.getElementById(isTry ? "tryAlreadyMsg" : "tryGcAlreadyMsg");
+      const allBtnEl = document.getElementById(isTry ? "tryAllBtn" : "tryGcAllBtn");
+      const containerEl = document.getElementById(isTry ? "tryScheduleContainer" : "tryGcScheduleContainer");
+
+      formEl.style.display = myEntry ? "none" : "grid";
+      alreadyMsgEl.style.display = myEntry ? "block" : "none";
+
+      if (authState.isFounder) {
+        allBtnEl.textContent = showAllMode[rosterKey]
+          ? "Voir uniquement mon planning"
+          : "Voir le planning de tout le monde";
+      }
+
+      if (authState.isFounder && showAllMode[rosterKey]) {
+        containerEl.innerHTML = list.length
+          ? list.map((m) => renderMemberTable(rosterKey, m, m.ownerKey === actor || authState.isFounder)).join("")
+          : `<p class="muted" style="margin-top:16px;">Personne inscrit dans ce roster pour l'instant.</p>`;
+        return;
+      }
+
+      if (myEntry) {
+        containerEl.innerHTML = renderMemberTable(rosterKey, myEntry, true);
+      } else {
+        containerEl.innerHTML = `<p class="muted" style="margin-top:16px;">Ajoute ton pseudo ci-dessus pour débloquer ton planning.</p>`;
+      }
+    }
+
+    window.toggleAllView = function (rosterKey) {
+      if (!authState.isFounder) return;
+      showAllMode[rosterKey] = !showAllMode[rosterKey];
+      renderRosterSection(rosterKey);
+    };
+
+    window.cycleSlot = function (rosterKey, memberId, slotKey) {
+      const list = data.rosters[rosterKey] || [];
+      const member = list.find((m) => m.id === memberId);
+      if (!member) return;
+      const actor = getActorKey();
+      if (member.ownerKey !== actor && !authState.isFounder) return;
+
+      member.slots = member.slots || {};
+      const current = member.slots[slotKey] || "none";
+      const next = STATES[(STATES.indexOf(current) + 1) % STATES.length];
+      if (next === "none") {
+        delete member.slots[slotKey];
+      } else {
+        member.slots[slotKey] = next;
+      }
+      saveData();
+      renderRosterSection(rosterKey);
+    };
+
+    window.removeRosterMember = function (rosterKey, memberId) {
+      if (!authState.isFounder) return;
+      data.rosters[rosterKey] = (data.rosters[rosterKey] || []).filter((m) => m.id !== memberId);
+      saveData();
+      renderRosterSection(rosterKey);
+    };
+
+    function handleAddMember(rosterKey, pseudoInputId, infoInputId, formId) {
+      document.getElementById(formId).addEventListener("submit", (e) => {
+        e.preventDefault();
+        const isTry = rosterKey === "try";
+        const canAccess = isTry ? authState.canAccessTry : authState.canAccessTryGc;
+        if (!canAccess) return;
+
+        const actor = getActorKey();
+        const exists = (data.rosters[rosterKey] || []).some((m) => m.ownerKey === actor);
+        if (exists) return;
+
+        const pseudo = document.getElementById(pseudoInputId).value.trim();
+        const info = document.getElementById(infoInputId).value.trim();
+        if (!pseudo) return;
+
+        data.rosters[rosterKey].push({
+          id: String(Date.now()),
+          ownerKey: actor,
+          pseudo,
+          info,
+          slots: {}
+        });
+        saveData();
+        e.target.reset();
+        renderRosterSection(rosterKey);
+      });
+    }
+
+    handleAddMember("try", "tryPseudo", "tryInfo", "tryAddForm");
+    handleAddMember("try-gc", "tryGcPseudo", "tryGcInfo", "tryGcAddForm");
 
     window.markSeen = async function (id) {
       if (seenNewsIds.includes(id)) return;
-
       seenNewsIds.push(id);
       saveSeenIds();
 
@@ -797,14 +1044,6 @@
       data.actus = data.actus.filter((x) => x.id !== id);
       saveData();
       renderActus();
-    };
-
-    window.delItem = function (key, id) {
-      if (key === "tryRoster" && !authState.canAccessTry) return;
-      if (key === "tryGcRoster" && !authState.canAccessTryGc) return;
-      data[key] = data[key].filter((x) => x.id !== id);
-      saveData();
-      renderAll();
     };
 
     document.getElementById("actusForm").addEventListener("submit", async (e) => {
@@ -874,37 +1113,11 @@
       renderRules();
     });
 
-    document.getElementById("tryForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (!authState.canAccessTry) return;
-      data.tryRoster.unshift({
-        id: String(Date.now()),
-        pseudo: document.getElementById("tryPseudo").value.trim(),
-        info: document.getElementById("tryInfo").value.trim()
-      });
-      saveData();
-      e.target.reset();
-      renderRosterList("tryList", "tryRoster");
-    });
-
-    document.getElementById("tryGcForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (!authState.canAccessTryGc) return;
-      data.tryGcRoster.unshift({
-        id: String(Date.now()),
-        pseudo: document.getElementById("tryGcPseudo").value.trim(),
-        info: document.getElementById("tryGcInfo").value.trim()
-      });
-      saveData();
-      e.target.reset();
-      renderRosterList("tryGcList", "tryGcRoster");
-    });
-
     function renderAll() {
       renderRules();
       renderActus();
-      renderRosterList("tryList", "tryRoster");
-      renderRosterList("tryGcList", "tryGcRoster");
+      renderRosterSection("try");
+      renderRosterSection("try-gc");
     }
 
     renderAll();
