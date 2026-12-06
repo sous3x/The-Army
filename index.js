@@ -19,6 +19,9 @@ const PORT = process.env.PORT || 3000;
 const GUILD_ID = process.env.DISCORD_GUILD_ID || "1531629081999708160";
 const LOGS_CHANNEL_ID = process.env.DISCORD_LOGS_CHANNEL_ID || "1567265471911297175";
 
+const FOUNDER_ROLE_NAME = process.env.DISCORD_FOUNDER_ROLE_NAME || ".";
+const FOUNDER_ROLE_ID = process.env.DISCORD_FOUNDER_ROLE_ID || "";
+
 const TRY_ROLE_NAME = process.env.DISCORD_TRY_ROLE_NAME || "Try";
 const TRY_ROLE_ID = process.env.DISCORD_TRY_ROLE_ID || "";
 
@@ -36,6 +39,8 @@ const REDIRECT_URI = process.env.DISCORD_REDIRECT_URI || "";
 const SESSION_SECRET =
   process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
 
+app.use(express.json());
+
 // --- BOT DISCORD ---
 const client = new Client({
   intents: [
@@ -48,7 +53,7 @@ const client = new Client({
 });
 
 function findRoleByNameOrId(guild, roleId, roleName) {
-  if (!guild || !roleName && !roleId) return null;
+  if (!guild || (!roleName && !roleId)) return null;
   if (roleId) {
     const byId = guild.roles.cache.get(roleId);
     if (byId) return byId;
@@ -259,28 +264,81 @@ function getCookies(req) {
   return out;
 }
 
-async function getMemberRolesStatus(userId) {
+// --- RÔLE FONDATEUR "." ET PERMISSIONS ---
+async function getMemberPermissions(userId) {
   if (!userId || !client.isReady()) {
-    return { hasTryRole: false, hasTryGcRole: false };
+    return {
+      isFounder: false,
+      hasTryRole: false,
+      hasTryGcRole: false,
+      canAccessTry: false,
+      canAccessTryGc: false,
+      canManageRules: false,
+      canManageNews: false
+    };
   }
   try {
     const guild = await client.guilds.fetch(GUILD_ID);
     const member = await guild.members.fetch(userId).catch(() => null);
     if (!member) {
-      return { hasTryRole: false, hasTryGcRole: false };
+      return {
+        isFounder: false,
+        hasTryRole: false,
+        hasTryGcRole: false,
+        canAccessTry: false,
+        canAccessTryGc: false,
+        canManageRules: false,
+        canManageNews: false
+      };
     }
 
+    const founderRole = findRoleByNameOrId(guild, FOUNDER_ROLE_ID, FOUNDER_ROLE_NAME);
     const tryRole = findRoleByNameOrId(guild, TRY_ROLE_ID, TRY_ROLE_NAME);
     const tryGcRole = findRoleByNameOrId(guild, TRY_GC_ROLE_ID, TRY_GC_ROLE_NAME);
 
+    const isFounder = founderRole ? member.roles.cache.has(founderRole.id) : false;
+    const hasTryRole = tryRole ? member.roles.cache.has(tryRole.id) : false;
+    const hasTryGcRole = tryGcRole ? member.roles.cache.has(tryGcRole.id) : false;
+
     return {
-      hasTryRole: tryRole ? member.roles.cache.has(tryRole.id) : false,
-      hasTryGcRole: tryGcRole ? member.roles.cache.has(tryGcRole.id) : false
+      isFounder,
+      hasTryRole,
+      hasTryGcRole,
+      canAccessTry: isFounder || hasTryRole,
+      canAccessTryGc: isFounder || hasTryGcRole,
+      canManageRules: isFounder,
+      canManageNews: isFounder
     };
   } catch {
-    return { hasTryRole: false, hasTryGcRole: false };
+    return {
+      isFounder: false,
+      hasTryRole: false,
+      hasTryGcRole: false,
+      canAccessTry: false,
+      canAccessTryGc: false,
+      canManageRules: false,
+      canManageNews: false
+    };
   }
 }
+
+async function requireFounder(req, res, next) {
+  const cookies = getCookies(req);
+  const session = verifyPayload(cookies.army_v2_session);
+  if (!session || !session.userId) {
+    return res.status(401).json({ error: "Connexion Discord requise." });
+  }
+  const perms = await getMemberPermissions(session.userId);
+  if (!perms.isFounder) {
+    return res.status(403).json({ error: 'Accès réservé au rôle fondateur ".".' });
+  }
+  req.armyUser = { ...session, ...perms };
+  next();
+}
+
+// --- DONNÉES RÈGLEMENT & ACTUALITÉS ---
+let rulesContent = "Bienvenue sur The Army. Respect, entraide et bonne ambiance.";
+let newsItems = [];
 
 // --- ROUTES EXPRESS ---
 app.get("/", (req, res) => {
@@ -298,18 +356,88 @@ app.get("/api/me", async (req, res) => {
     return res.json({
       loggedIn: false,
       username: null,
+      avatar: null,
+      isFounder: false,
       hasTryRole: false,
-      hasTryGcRole: false
+      hasTryGcRole: false,
+      canAccessTry: false,
+      canAccessTryGc: false,
+      canManageRules: false,
+      canManageNews: false
     });
   }
 
-  const roles = await getMemberRolesStatus(session.userId);
+  const perms = await getMemberPermissions(session.userId);
   return res.json({
     loggedIn: true,
     username: session.username || "Membre",
-    hasTryRole: roles.hasTryRole,
-    hasTryGcRole: roles.hasTryGcRole
+    avatar: session.avatar || null,
+    ...perms
   });
+});
+
+app.get("/api/rules", (req, res) => {
+  res.json({ content: rulesContent });
+});
+
+app.put("/api/rules", requireFounder, (req, res) => {
+  if (typeof req.body?.content !== "string") {
+    return res.status(400).json({ error: "Contenu du règlement invalide." });
+  }
+  rulesContent = req.body.content;
+  res.json({ ok: true, content: rulesContent });
+});
+
+app.get("/api/news", (req, res) => {
+  res.json({
+    news: newsItems.map((item) => ({
+      id: item.id,
+      title: item.title,
+      content: item.content,
+      createdAt: item.createdAt,
+      seenCount: item.seenBy.length
+    }))
+  });
+});
+
+app.post("/api/news", requireFounder, (req, res) => {
+  const title = String(req.body?.title || "").trim();
+  const content = String(req.body?.content || "").trim();
+  if (!title || !content) {
+    return res.status(400).json({ error: "Titre et contenu requis." });
+  }
+  const item = {
+    id: crypto.randomUUID(),
+    title,
+    content,
+    createdAt: new Date().toISOString(),
+    seenBy: []
+  };
+  newsItems.unshift(item);
+  res.json({ ok: true, item });
+});
+
+app.delete("/api/news/:id", requireFounder, (req, res) => {
+  const before = newsItems.length;
+  newsItems = newsItems.filter((n) => n.id !== req.params.id);
+  if (newsItems.length === before) {
+    return res.status(404).json({ error: "Actualité introuvable." });
+  }
+  res.json({ ok: true });
+});
+
+app.post("/api/news/:id/seen", (req, res) => {
+  const item = newsItems.find((n) => n.id === req.params.id);
+  if (!item) {
+    return res.status(404).json({ error: "Actualité introuvable." });
+  }
+  const cookies = getCookies(req);
+  const session = verifyPayload(cookies.army_v2_session);
+  const viewerId = session?.userId || `guest-${req.ip}`;
+  if (!item.seenBy.includes(viewerId)) {
+    item.seenBy.push(viewerId);
+  }
+  res.json({ ok: true, seenCount: item.seenBy.length });
 });
 
 app.get("/auth/discord", (req, res) => {
@@ -377,10 +505,14 @@ app.get("/auth/discord/callback", async (req, res) => {
 
     const user = await meRes.json();
     const displayName = user.global_name || user.username || "Membre";
+    const avatarUrl = user.avatar
+      ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`
+      : null;
 
     const cookieVal = signPayload({
       userId: user.id,
       username: displayName,
+      avatar: avatarUrl,
       exp: Date.now() + 7 * 24 * 60 * 60 * 1000
     });
 
