@@ -91,6 +91,16 @@ function savePersistedData() {
   }
 }
 
+function resetRosterSlots() {
+  for (const key of Object.keys(rostersStore)) {
+    rostersStore[key] = (rostersStore[key] || []).map((member) => ({
+      ...member,
+      slots: {}
+    }));
+  }
+  savePersistedData();
+}
+
 loadPersistedData();
 
 // --- BOT DISCORD ---
@@ -195,9 +205,27 @@ async function runReminders({ targetMember = null, source = "Cron" } = {}) {
 client.once("ready", async () => {
   console.log(`✅ Bot connecté : ${client.user.tag}`);
 
-  cron.schedule("0 8 * * 1", async () => {
-    await runReminders({ source: "Lundi 08:00" });
-  });
+  cron.schedule(
+    "0 0 * * 1",
+    async () => {
+      resetRosterSlots();
+      const logs = await getLogsChannel();
+      if (logs) {
+        logs
+          .send("🔄 **The Army** — Les cases des plannings (Try & Try GC) ont été réinitialisées (00:00).")
+          .catch(() => {});
+      }
+    },
+    { timezone: "Europe/Paris" }
+  );
+
+  cron.schedule(
+    "0 8 * * 1",
+    async () => {
+      await runReminders({ source: "Lundi 08:00" });
+    },
+    { timezone: "Europe/Paris" }
+  );
 
   const logs = await getLogsChannel();
   if (logs) {
