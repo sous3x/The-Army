@@ -135,11 +135,11 @@
       transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
     }
 
-    button:hover, .btn-link:hover {
+    button:hover:not(:disabled), .btn-link:hover {
       transform: translateY(-1px);
     }
 
-    button:active, .btn-link:active {
+    button:active:not(:disabled), .btn-link:active {
       transform: translateY(0);
     }
 
@@ -178,8 +178,13 @@
       font-size: 0.85rem;
     }
 
-    .btn-seen:hover {
+    .btn-seen:hover:not(:disabled) {
       background: rgba(20, 184, 166, 0.28);
+    }
+
+    .btn-seen:disabled {
+      opacity: 0.65;
+      cursor: default;
     }
 
     nav {
@@ -475,6 +480,8 @@
 
   <script>
     const STORAGE_KEY = "the_army_v3_data";
+    const SEEN_STORAGE_KEY = "the_army_v3_seen_news";
+
     const initialData = {
       actus: [
         {
@@ -490,6 +497,7 @@
     };
 
     let data = loadData();
+    let seenNewsIds = loadSeenIds();
     let rulesText = "1. Respect & bonne humeur : on s'entraide et on reste cool en toutes circonstances.\n2. Rôles & rosters : chacun son espace selon son rôle sur le serveur Discord.";
     let authState = {
       loggedIn: false,
@@ -521,6 +529,20 @@
 
     function saveData() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function loadSeenIds() {
+      try {
+        const raw = localStorage.getItem(SEEN_STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveSeenIds() {
+      localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(seenNewsIds));
     }
 
     function esc(str) {
@@ -570,13 +592,19 @@
         if (res.ok) {
           const json = await res.json();
           if (Array.isArray(json.news) && json.news.length > 0) {
-            data.actus = json.news.map((n) => ({
-              id: n.id,
-              title: n.title,
-              date: n.createdAt ? new Date(n.createdAt).toLocaleDateString("fr-FR") : "",
-              text: n.content,
-              seenCount: Number(n.seenCount || 0)
-            }));
+            data.actus = json.news.map((n) => {
+              if (n.alreadySeen && !seenNewsIds.includes(n.id)) {
+                seenNewsIds.push(n.id);
+              }
+              return {
+                id: n.id,
+                title: n.title,
+                date: n.createdAt ? new Date(n.createdAt).toLocaleDateString("fr-FR") : "",
+                text: n.content,
+                seenCount: Number(n.seenCount || 0)
+              };
+            });
+            saveSeenIds();
             saveData();
           }
         }
@@ -653,19 +681,26 @@
     function renderActus() {
       const el = document.getElementById("actusList");
       el.innerHTML = data.actus.length
-        ? data.actus.map((a) => `
-          <div class="card">
-            ${a.date ? `<p class="muted">${esc(a.date)}</p>` : ""}
-            <h3>${esc(a.title)}</h3>
-            <p class="muted">${esc(a.text)}</p>
-            <div class="card-footer">
-              <button class="btn-seen" type="button" onclick="markSeen('${esc(a.id)}')">
-                👍 Vu (${Number(a.seenCount || 0)})
-              </button>
-              ${authState.canManageNews ? `<button class="del-btn" type="button" onclick="deleteActu('${esc(a.id)}')">Supprimer</button>` : ""}
-            </div>
-          </div>
-        `).join("")
+        ? data.actus.map((a) => {
+            const isDone = seenNewsIds.includes(a.id);
+            return `
+              <div class="card">
+                ${a.date ? `<p class="muted">${esc(a.date)}</p>` : ""}
+                <h3>${esc(a.title)}</h3>
+                <p class="muted">${esc(a.text)}</p>
+                <div class="card-footer">
+                  <button
+                    class="btn-seen"
+                    type="button"
+                    ${isDone ? "disabled" : `onclick="markSeen('${esc(a.id)}')"`}
+                  >
+                    ${isDone ? "✅ Vu" : "👍 Vu"} (${Number(a.seenCount || 0)})
+                  </button>
+                  ${authState.canManageNews ? `<button class="del-btn" type="button" onclick="deleteActu('${esc(a.id)}')">Supprimer</button>` : ""}
+                </div>
+              </div>
+            `;
+          }).join("")
         : `<p class="muted">Aucune actu pour le moment.</p>`;
     }
 
@@ -684,6 +719,11 @@
     }
 
     window.markSeen = async function (id) {
+      if (seenNewsIds.includes(id)) return;
+
+      seenNewsIds.push(id);
+      saveSeenIds();
+
       try {
         const res = await fetch(`/api/news/${encodeURIComponent(id)}/seen`, {
           method: "POST",
@@ -695,19 +735,20 @@
           if (item && typeof json.seenCount === "number") {
             item.seenCount = json.seenCount;
             saveData();
-            renderActus();
           }
+          renderActus();
           return;
         }
       } catch {
         // Secours local
       }
+
       const item = data.actus.find((x) => x.id === id);
       if (item) {
         item.seenCount = Number(item.seenCount || 0) + 1;
         saveData();
-        renderActus();
       }
+      renderActus();
     };
 
     window.deleteActu = async function (id) {

@@ -389,32 +389,40 @@ app.put("/api/rules", requireFounder, (req, res) => {
 });
 
 app.get("/api/news", (req, res) => {
+  const cookies = getCookies(req);
+  const session = verifyPayload(cookies.army_v2_session);
+  const viewerId = session?.userId || `guest-${req.ip}`;
+
   res.json({
     news: newsItems.map((item) => ({
       id: item.id,
       title: item.title,
       content: item.content,
       createdAt: item.createdAt,
-      seenCount: item.seenBy.length
+      seenCount: item.seenBy.length,
+      alreadySeen: item.seenBy.includes(viewerId)
     }))
   });
 });
 
-app.post("/api/news", requireFounder, (req, res) => {
-  const title = String(req.body?.title || "").trim();
-  const content = String(req.body?.content || "").trim();
-  if (!title || !content) {
-    return res.status(400).json({ error: "Titre et contenu requis." });
+app.post("/api/news/:id/seen", (req, res) => {
+  const item = newsItems.find((n) => n.id === req.params.id);
+  if (!item) {
+    return res.status(404).json({ error: "Actualité introuvable." });
   }
-  const item = {
-    id: crypto.randomUUID(),
-    title,
-    content,
-    createdAt: new Date().toISOString(),
-    seenBy: []
-  };
-  newsItems.unshift(item);
-  res.json({ ok: true, item });
+  const cookies = getCookies(req);
+  const session = verifyPayload(cookies.army_v2_session);
+  const viewerId = session?.userId || `guest-${req.ip}`;
+
+  const alreadySeen = item.seenBy.includes(viewerId);
+  if (!alreadySeen) {
+    item.seenBy.push(viewerId);
+  }
+  res.json({
+    ok: true,
+    seenCount: item.seenBy.length,
+    alreadySeen: true
+  });
 });
 
 app.delete("/api/news/:id", requireFounder, (req, res) => {
