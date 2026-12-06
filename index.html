@@ -396,7 +396,7 @@
     .schedule-table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 640px;
+      min-width: 680px;
       font-size: 0.85rem;
     }
 
@@ -410,6 +410,14 @@
       background: rgba(255, 255, 255, 0.1);
       font-weight: 700;
       color: #fff;
+    }
+
+    .day-date {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-top: 1px;
     }
 
     .slot-btn {
@@ -500,7 +508,7 @@
       <form class="form-box" id="actusForm" style="display: none;">
         <div class="form-row">
           <input type="text" id="actusTitle" placeholder="Titre de l'annonce" required />
-          <input type="text" id="actusDate" placeholder="Date (ex. 06/12/2026)" required />
+          <input type="text" id="actusDate" placeholder="Date (ex. 07/12/2026)" required />
         </div>
         <textarea id="actusText" rows="3" placeholder="Écris ton message pour la team..." required></textarea>
         <div>
@@ -613,18 +621,35 @@
   </main>
 
   <script>
-    const STORAGE_KEY = "the_army_v6_data";
-    const SEEN_STORAGE_KEY = "the_army_v6_seen_news";
+    const STORAGE_KEY = "the_army_v7_data";
+    const SEEN_STORAGE_KEY = "the_army_v7_seen_news";
     const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
-    const SLOTS = ["19h–20h", "20h–21h", "21h–22h", "22h–23h"];
+    const SLOTS = ["18h–19h", "19h–20h", "20h–21h", "21h–22h", "22h–23h"];
     const STATES = ["none", "present", "absent", "maybe"];
+
+    function getCurrentWeekDates() {
+      const now = new Date();
+      const dayOfWeek = now.getDay(); // 0 = Dimanche, 1 = Lundi, ..., 6 = Samedi
+      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+
+      return DAYS.map((dayName, idx) => {
+        const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + idx);
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        return {
+          dayName,
+          dateLabel: `${dd}/${mm}`
+        };
+      });
+    }
 
     const initialData = {
       actus: [
         {
           id: "1",
           title: "Bienvenue chez The Army !",
-          date: "06/12/2026",
+          date: "07/12/2026",
           text: "On est ravis de te voir ici. Passe un bon moment avec la team !",
           seenCount: 0
         }
@@ -881,6 +906,7 @@
     }
 
     function renderMemberTable(rosterKey, member, canEditThisMember) {
+      const weekDays = getCurrentWeekDates();
       return `
         <div class="member-block">
           <div class="member-head">
@@ -895,15 +921,15 @@
               <thead>
                 <tr>
                   <th>Créneau</th>
-                  ${DAYS.map((d) => `<th>${d}</th>`).join("")}
+                  ${weekDays.map((d) => `<th>${d.dayName}<span class="day-date">${d.dateLabel}</span></th>`).join("")}
                 </tr>
               </thead>
               <tbody>
                 ${SLOTS.map((slot) => `
                   <tr>
                     <th>${slot}</th>
-                    ${DAYS.map((day) => {
-                      const key = `${day}|${slot}`;
+                    ${weekDays.map((d) => {
+                      const key = `${d.dayName}|${slot}`;
                       const st = member.slots?.[key] || "none";
                       return `
                         <td>
