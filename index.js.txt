@@ -1,0 +1,411 @@
+require("dotenv").config();
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const express = require("express");
+const cron = require("node-cron");
+const {
+  Client,
+  GatewayIntentBits,
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle
+} = require("discord.js");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// IDs et noms de rôles Discord — The Army
+const GUILD_ID = process.env.DISCORD_GUILD_ID || "1531629081999708160";
+const LOGS_CHANNEL_ID = process.env.DISCORD_LOGS_CHANNEL_ID || "1567265471911297175";
+
+const TRY_ROLE_NAME = process.env.DISCORD_TRY_ROLE_NAME || "Try";
+const TRY_ROLE_ID = process.env.DISCORD_TRY_ROLE_ID || "";
+
+const TRY_GC_ROLE_NAME = process.env.DISCORD_TRY_GC_ROLE_NAME || "Try GC";
+const TRY_GC_ROLE_ID = process.env.DISCORD_TRY_GC_ROLE_ID || "";
+
+const REMINDER_ROLE_NAME = process.env.DISCORD_REMINDER_ROLE_NAME || "Planning";
+const REMINDER_ROLE_ID = process.env.DISCORD_REMINDER_ROLE_ID || "";
+
+// Variables Discord & Session
+const BOT_TOKEN = process.env.TOKEN || process.env.DISCORD_TOKEN;
+const CLIENT_ID = process.env.DISCORD_CLIENT_ID || "";
+const CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET || "";
+const REDIRECT_URI = process.env.DISCORD_REDIRECT_URI || "";
+const SESSION_SECRET =
+  process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
+
+// --- BOT DISCORD ---
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+    GatewayIntentBits.DirectMessages
+  ]
+});
+
+function findRoleByNameOrId(guild, roleId, roleName) {
+  if (!guild || !roleName && !roleId) return null;
+  if (roleId) {
+    const byId = guild.roles.cache.get(roleId);
+    if (byId) return byId;
+  }
+  return (
+    guild.roles.cache.find(
+      (r) => r.name.toLowerCase() === String(roleName).toLowerCase()
+    ) || null
+  );
+}
+
+async function getLogsChannel() {
+  try {
+    const ch = await client.channels.fetch(LOGS_CHANNEL_ID);
+    return ch && ch.isTextBased() ? ch : null;
+  } catch (err) {
+    console.error("Erreur salon de logs :", err.message);
+    return null;
+  }
+}
+
+async function sendReminderDm(member, isTest = false) {
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId("army_done_btn")
+      .setLabel("✅ C'est fait !")
+      .setStyle(ButtonStyle.Success)
+  );
+
+  const text = isTest
+    ? `🧪 **Test rappel — The Army**\nSalut ${member.user.username}, voici un test de rappel. Clique sur **✅ C'est fait !** pour tester :`
+    : `📋 **Rappel — The Army**\nSalut ${member.user.username}, pense à mettre à jour ce qui est prévu cette semaine puis clique sur **✅ C'est fait !** :`;
+
+  await member.send({ content: text, components: [row] });
+}
+
+async function runReminders({ targetMember = null, source = "Cron" } = {}) {
+  const guild = await client.guilds.fetch(GUILD_ID);
+  await guild.members.fetch();
+  const logs = await getLogsChannel();
+
+  if (targetMember) {
+    try {
+      await sendReminderDm(targetMember, true);
+      if (logs) {
+        await logs.send(`🧪 Test MP envoyé à **${targetMember.user.tag}** (${source}).`);
+      }
+      return { sent: [targetMember.user.tag], failed: [] };
+    } catch {
+      return { sent: [], failed: [targetMember.user.tag] };
+    }
+  }
+
+  const role = findRoleByNameOrId(guild, REMINDER_ROLE_ID, REMINDER_ROLE_NAME);
+  if (!role) {
+    if (logs) {
+      await logs.send(`⚠️ Rôle **${REMINDER_ROLE_NAME}** introuvable sur **${guild.name}**.`);
+    }
+    return { sent: [], failed: [] };
+  }
+
+  const targets = guild.members.cache.filter(
+    (m) => !m.user.bot && m.roles.cache.has(role.id)
+  );
+
+  const sent = [];
+  const failed = [];
+
+  for (const [, member] of targets) {
+    try {
+      await sendReminderDm(member, false);
+      sent.push(member.user.tag);
+    } catch {
+      failed.push(member.user.tag);
+    }
+  }
+
+  if (logs) {
+    await logs.send(
+      `📣 **Rappel The Army** (${source})\n• MP envoyés (${sent.length}) : ${sent.length ? sent.join(", ") : "aucun"}\n• Échecs (${failed.length}) : ${failed.length ? failed.join(", ") : "aucun"}`
+    );
+  }
+
+  return { sent, failed };
+}
+
+client.once("ready", async () => {
+  console.log(`✅ Bot connecté : ${client.user.tag}`);
+
+  cron.schedule("0 8 * * 1", async () => {
+    await runReminders({ source: "Lundi 08:00" });
+  });
+
+  const logs = await getLogsChannel();
+  if (logs) {
+    logs.send("🟢 **The Army** — Serveur et bot en ligne.").catch(() => {});
+  }
+});
+
+client.on("messageCreate", async (message) => {
+  if (message.author.bot) return;
+  const cmd = message.content.trim();
+
+  if (cmd === "!ping") {
+    await message.reply("🏓 Pong ! **The Army** est en ligne.");
+    return;
+  }
+
+  if (cmd === "!test-rappel") {
+    const guild = await client.guilds.fetch(GUILD_ID).catch(() => null);
+    const member =
+      message.member ||
+      (guild ? await guild.members.fetch(message.author.id).catch(() => null) : null);
+
+    if (!member) {
+      await message.reply("❌ Membre introuvable sur le serveur The Army.");
+      return;
+    }
+
+    const res = await runReminders({
+      targetMember: member,
+      source: `!test-rappel par ${message.author.tag}`
+    });
+    await message.reply(
+      res.sent.length
+        ? "✅ MP de test envoyé !"
+        : "❌ Impossible d'envoyer le MP (vérifie tes messages privés)."
+    );
+    return;
+  }
+
+  if (cmd === "!rappel") {
+    const res = await runReminders({ source: `!rappel par ${message.author.tag}` });
+    await message.reply(
+      `📨 Rappel envoyé à **${res.sent.length}** membre(s) (${res.failed.length} échec(s)).`
+    );
+  }
+});
+
+client.on("interactionCreate", async (interaction) => {
+  if (!interaction.isButton() || interaction.customId !== "army_done_btn") return;
+
+  try {
+    const disabledRow = new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId("army_done_btn")
+        .setLabel("✅ Validé !")
+        .setStyle(ButtonStyle.Secondary)
+        .setDisabled(true)
+    );
+
+    await interaction.update({
+      content: `${interaction.message.content}\n\n✅ **C'est noté !**`,
+      components: [disabledRow]
+    });
+
+    const logs = await getLogsChannel();
+    if (logs) {
+      await logs.send(`✅ **${interaction.user.tag}** a cliqué sur **C'est fait !**.`);
+    }
+  } catch (err) {
+    console.error("Erreur bouton :", err.message);
+  }
+});
+
+// --- SESSION SIGNÉE ---
+function signPayload(obj) {
+  const data = Buffer.from(JSON.stringify(obj)).toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", SESSION_SECRET)
+    .update(data)
+    .digest("base64url");
+  return `${data}.${sig}`;
+}
+
+function verifyPayload(cookieVal) {
+  if (!cookieVal || typeof cookieVal !== "string") return null;
+  const parts = cookieVal.split(".");
+  if (parts.length !== 2) return null;
+  const [data, sig] = parts;
+  const expected = crypto
+    .createHmac("sha256", SESSION_SECRET)
+    .update(data)
+    .digest("base64url");
+  try {
+    if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+      return null;
+    }
+    const parsed = JSON.parse(Buffer.from(data, "base64url").toString("utf8"));
+    if (!parsed || typeof parsed.exp !== "number" || Date.now() > parsed.exp) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function getCookies(req) {
+  const raw = req.headers.cookie || "";
+  const out = {};
+  for (const piece of raw.split(";")) {
+    const idx = piece.indexOf("=");
+    if (idx > -1) {
+      out[piece.slice(0, idx).trim()] = decodeURIComponent(piece.slice(idx + 1).trim());
+    }
+  }
+  return out;
+}
+
+async function getMemberRolesStatus(userId) {
+  if (!userId || !client.isReady()) {
+    return { hasTryRole: false, hasTryGcRole: false };
+  }
+  try {
+    const guild = await client.guilds.fetch(GUILD_ID);
+    const member = await guild.members.fetch(userId).catch(() => null);
+    if (!member) {
+      return { hasTryRole: false, hasTryGcRole: false };
+    }
+
+    const tryRole = findRoleByNameOrId(guild, TRY_ROLE_ID, TRY_ROLE_NAME);
+    const tryGcRole = findRoleByNameOrId(guild, TRY_GC_ROLE_ID, TRY_GC_ROLE_NAME);
+
+    return {
+      hasTryRole: tryRole ? member.roles.cache.has(tryRole.id) : false,
+      hasTryGcRole: tryGcRole ? member.roles.cache.has(tryGcRole.id) : false
+    };
+  } catch {
+    return { hasTryRole: false, hasTryGcRole: false };
+  }
+}
+
+// --- ROUTES EXPRESS ---
+app.get("/", (req, res) => {
+  const htmlPath = path.join(__dirname, "index.html");
+  if (fs.existsSync(htmlPath)) {
+    return res.sendFile(htmlPath);
+  }
+  return res.status(200).send("The Army — index.html manquant.");
+});
+
+app.get("/api/me", async (req, res) => {
+  const cookies = getCookies(req);
+  const session = verifyPayload(cookies.army_v2_session);
+  if (!session || !session.userId) {
+    return res.json({
+      loggedIn: false,
+      username: null,
+      hasTryRole: false,
+      hasTryGcRole: false
+    });
+  }
+
+  const roles = await getMemberRolesStatus(session.userId);
+  return res.json({
+    loggedIn: true,
+    username: session.username || "Membre",
+    hasTryRole: roles.hasTryRole,
+    hasTryGcRole: roles.hasTryGcRole
+  });
+});
+
+app.get("/auth/discord", (req, res) => {
+  if (!CLIENT_ID || !REDIRECT_URI) {
+    return res
+      .status(500)
+      .send("Configuration Discord OAuth2 manquante (DISCORD_CLIENT_ID / DISCORD_REDIRECT_URI).");
+  }
+
+  const state = crypto.randomBytes(16).toString("hex");
+  res.cookie("army_v2_state", state, {
+    httpOnly: true,
+    sameSite: "lax",
+    maxAge: 10 * 60 * 1000
+  });
+
+  const params = new URLSearchParams({
+    client_id: CLIENT_ID,
+    redirect_uri: REDIRECT_URI,
+    response_type: "code",
+    scope: "identify",
+    state
+  });
+
+  res.redirect(`https://discord.com/api/oauth2/authorize?${params.toString()}`);
+});
+
+app.get("/auth/discord/callback", async (req, res) => {
+  const { code, state } = req.query;
+  const cookies = getCookies(req);
+
+  if (!code || !state || state !== cookies.army_v2_state) {
+    return res.status(400).send("État OAuth2 invalide.");
+  }
+
+  if (!CLIENT_ID || !CLIENT_SECRET || !REDIRECT_URI) {
+    return res.status(500).send("Variables OAuth2 incomplètes.");
+  }
+
+  try {
+    const tokenRes = await fetch("https://discord.com/api/oauth2/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: CLIENT_ID,
+        client_secret: CLIENT_SECRET,
+        grant_type: "authorization_code",
+        code: String(code),
+        redirect_uri: REDIRECT_URI
+      })
+    });
+
+    if (!tokenRes.ok) {
+      return res.status(401).send("Échec de l'authentification Discord.");
+    }
+
+    const tokenData = await tokenRes.json();
+    const meRes = await fetch("https://discord.com/api/users/@me", {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` }
+    });
+
+    if (!meRes.ok) {
+      return res.status(401).send("Impossible de lire le profil Discord.");
+    }
+
+    const user = await meRes.json();
+    const displayName = user.global_name || user.username || "Membre";
+
+    const cookieVal = signPayload({
+      userId: user.id,
+      username: displayName,
+      exp: Date.now() + 7 * 24 * 60 * 60 * 1000
+    });
+
+    res.clearCookie("army_v2_state");
+    res.cookie("army_v2_session", cookieVal, {
+      httpOnly: true,
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000
+    });
+
+    return res.redirect("/");
+  } catch (err) {
+    console.error("Erreur callback :", err.message);
+    return res.status(500).send("Erreur lors de la connexion Discord.");
+  }
+});
+
+app.listen(PORT, () => {
+  console.log(`🌐 Serveur démarré sur le port ${PORT}`);
+});
+
+if (!BOT_TOKEN) {
+  console.error("❌ TOKEN manquant.");
+} else {
+  client.login(BOT_TOKEN).catch((err) => {
+    console.error("❌ Connexion bot échouée :", err.message);
+  });
+}
