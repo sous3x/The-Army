@@ -9,21 +9,24 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f6f8ff;
-      --surface: rgba(255, 255, 255, 0.9);
-      --surface-2: #eef2ff;
-      --text: #161b33;
-      --muted: #5a6482;
-      --accent: #6366f1;
-      --accent-hover: #4f46e5;
-      --pink: #ec4899;
-      --mint: #10b981;
+      --bg-1: #2b235a;
+      --bg-2: #3c2a6e;
+      --bg-3: #243b7a;
+      --surface: rgba(255, 255, 255, 0.14);
+      --surface-hover: rgba(255, 255, 255, 0.2);
+      --surface-2: rgba(255, 255, 255, 0.11);
+      --text: #fdfaff;
+      --muted: #e2daf8;
+      --accent: #7c6bff;
+      --pink: #f472b6;
+      --sky: #60a5fa;
+      --mint: #34d399;
       --discord: #5865f2;
       --discord-hover: #4752c4;
-      --warn: #f59e0b;
-      --border: rgba(99, 102, 241, 0.14);
-      --shadow-sm: 0 8px 24px rgba(79, 70, 229, 0.08);
-      --shadow-md: 0 16px 36px rgba(236, 72, 153, 0.12);
+      --warn: #fbbf24;
+      --border: rgba(255, 255, 255, 0.22);
+      --shadow-sm: 0 10px 28px rgba(24, 18, 58, 0.24);
+      --shadow-md: 0 18px 40px rgba(244, 114, 182, 0.22);
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
       --radius: 20px;
     }
@@ -37,10 +40,10 @@
     body {
       font-family: "Outfit", system-ui, -apple-system, sans-serif;
       background:
-        radial-gradient(circle at 8% 10%, rgba(99, 102, 241, 0.18), transparent 40%),
-        radial-gradient(circle at 92% 8%, rgba(236, 72, 153, 0.16), transparent 38%),
-        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.12), transparent 45%),
-        var(--bg);
+        radial-gradient(circle at 12% 14%, rgba(244, 114, 182, 0.42), transparent 46%),
+        radial-gradient(circle at 86% 18%, rgba(96, 165, 250, 0.42), transparent 46%),
+        radial-gradient(circle at 52% 88%, rgba(139, 92, 246, 0.45), transparent 52%),
+        linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 52%, var(--bg-3) 100%);
       color: var(--text);
       line-height: 1.6;
       min-height: 100vh;
@@ -52,15 +55,15 @@
     }
 
     header {
-      background: rgba(255, 255, 255, 0.82);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background: rgba(45, 36, 98, 0.68);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--border);
       padding: 16px 24px;
       position: sticky;
       top: 0;
       z-index: 20;
-      box-shadow: 0 4px 20px rgba(99, 102, 241, 0.06);
+      box-shadow: 0 8px 24px rgba(20, 14, 52, 0.2);
     }
 
     .topbar {
@@ -74,10 +77,10 @@
     }
 
     .brand {
-      font-size: 1.5rem;
+      font-size: 1.55rem;
       font-weight: 700;
       letter-spacing: 0.2px;
-      background: linear-gradient(120deg, #4f46e5, #ec4899, #f59e0b);
+      background: linear-gradient(120deg, #fbcfe8, #c4b5fd, #93c5fd);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -93,8 +96,8 @@
       display: none;
       align-items: center;
       gap: 10px;
-      background: #ffffff;
-      border: 1.5px solid rgba(99, 102, 241, 0.22);
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
       border-radius: 999px;
       padding: 5px 15px 5px 6px;
       font-size: 0.95rem;
@@ -112,7 +115,7 @@
       height: 32px;
       border-radius: 50%;
       object-fit: cover;
-      background: linear-gradient(135deg, var(--accent), var(--pink));
+      background: linear-gradient(135deg, var(--pink), var(--accent), var(--sky));
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -126,17 +129,18 @@
       font-weight: 700;
       padding: 2px 9px;
       border-radius: 999px;
-      background: linear-gradient(135deg, rgba(236, 72, 153, 0.16), rgba(99, 102, 241, 0.16));
-      color: #be185d;
-      border: 1px solid rgba(236, 72, 153, 0.3);
+      background: linear-gradient(135deg, rgba(244, 114, 182, 0.35), rgba(129, 140, 248, 0.35));
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
     }
 
     .guest-badge {
       font-size: 0.9rem;
       font-weight: 500;
       color: var(--muted);
-      background: var(--surface-2);
-      padding: 6px 12px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 6px 13px;
       border-radius: 999px;
     }
 
@@ -165,39 +169,39 @@
 
     .btn-discord {
       background: var(--discord);
-      box-shadow: 0 6px 16px rgba(88, 101, 242, 0.22);
+      box-shadow: 0 8px 20px rgba(88, 101, 242, 0.3);
     }
 
     .btn-discord:hover {
       background: var(--discord-hover);
-      box-shadow: 0 10px 24px rgba(88, 101, 242, 0.34);
+      box-shadow: 0 12px 26px rgba(88, 101, 242, 0.42);
     }
 
     .btn-accent {
-      background: linear-gradient(135deg, var(--accent), var(--pink));
-      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.26);
+      background: linear-gradient(135deg, #a855f7, #ec4899, #60a5fa);
+      box-shadow: 0 8px 22px rgba(236, 72, 153, 0.28);
     }
 
     .btn-accent:hover {
-      box-shadow: 0 12px 28px rgba(236, 72, 153, 0.32);
+      box-shadow: 0 12px 28px rgba(168, 85, 247, 0.38);
     }
 
     .btn-seen {
-      background: rgba(16, 185, 129, 0.14);
-      color: #047857;
-      border: 1px solid rgba(16, 185, 129, 0.32);
+      background: rgba(52, 211, 153, 0.2);
+      color: #d1fae5;
+      border: 1px solid rgba(52, 211, 153, 0.4);
       padding: 7px 13px;
       font-size: 0.86rem;
     }
 
     .btn-seen:hover:not(:disabled) {
-      background: rgba(16, 185, 129, 0.24);
+      background: rgba(52, 211, 153, 0.32);
     }
 
     .btn-seen:disabled {
       opacity: 0.72;
       cursor: default;
-      background: rgba(16, 185, 129, 0.1);
+      background: rgba(52, 211, 153, 0.14);
     }
 
     nav {
@@ -209,9 +213,9 @@
     }
 
     .tab-btn {
-      background: var(--surface-2);
+      background: rgba(255, 255, 255, 0.12);
       color: var(--muted);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 999px;
       padding: 8px 17px;
       font-size: 0.94rem;
@@ -219,15 +223,15 @@
     }
 
     .tab-btn:hover {
-      color: var(--text);
-      background: #e2e8ff;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.22);
     }
 
     .tab-btn.active {
-      background: linear-gradient(135deg, var(--accent), var(--pink));
+      background: linear-gradient(135deg, #a855f7, #ec4899, #60a5fa);
       border-color: transparent;
       color: #fff;
-      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.28);
+      box-shadow: 0 8px 22px rgba(236, 72, 153, 0.32);
     }
 
     main {
@@ -270,7 +274,7 @@
     .panel h2 {
       margin-bottom: 4px;
       font-size: 1.65rem;
-      color: var(--text);
+      color: #fff;
     }
 
     .muted {
@@ -287,23 +291,26 @@
 
     .card {
       background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 20px;
       box-shadow: var(--shadow-sm);
-      transition: transform 0.28s var(--ease), box-shadow 0.28s var(--ease), border-color 0.28s var(--ease);
+      transition: transform 0.28s var(--ease), box-shadow 0.28s var(--ease), border-color 0.28s var(--ease), background 0.28s var(--ease);
     }
 
     .card:hover {
       transform: translateY(-4px);
+      background: var(--surface-hover);
       box-shadow: var(--shadow-md);
-      border-color: rgba(236, 72, 153, 0.28);
+      border-color: rgba(251, 207, 232, 0.45);
     }
 
     .card h3 {
       margin-bottom: 8px;
       font-size: 1.15rem;
-      color: var(--text);
+      color: #fff;
     }
 
     .card-footer {
@@ -318,6 +325,7 @@
     .lock-box {
       margin-top: 20px;
       background: var(--surface);
+      backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-left: 5px solid var(--warn);
       border-radius: var(--radius);
@@ -330,6 +338,7 @@
     .form-box {
       margin-top: 20px;
       background: var(--surface);
+      backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 20px;
@@ -348,36 +357,41 @@
       width: 100%;
       font-family: "Outfit", sans-serif;
       font-size: 0.96rem;
-      color: var(--text);
-      background: var(--surface-2);
-      border: 1.5px solid transparent;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
       border-radius: 12px;
       padding: 11px 14px;
       transition: border-color 0.22s var(--ease), background 0.22s var(--ease), box-shadow 0.22s var(--ease);
     }
 
+    input::placeholder, textarea::placeholder {
+      color: rgba(240, 234, 255, 0.68);
+    }
+
     input:focus, textarea:focus {
       outline: none;
-      background: #ffffff;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.14);
+      background: rgba(255, 255, 255, 0.18);
+      border-color: #f9a8d4;
+      box-shadow: 0 0 0 4px rgba(244, 114, 182, 0.22);
     }
 
     .del-btn {
-      background: rgba(239, 68, 68, 0.12);
-      color: #b91c1c;
-      border: 1px solid rgba(239, 68, 68, 0.28);
+      background: rgba(248, 113, 113, 0.2);
+      color: #fecaca;
+      border: 1px solid rgba(248, 113, 113, 0.38);
       padding: 6px 12px;
       font-size: 0.85rem;
     }
 
     .del-btn:hover {
-      background: rgba(239, 68, 68, 0.22);
+      background: rgba(248, 113, 113, 0.32);
     }
 
     .rules-box {
       margin-top: 20px;
       background: var(--surface);
+      backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 22px;
