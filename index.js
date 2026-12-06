@@ -322,23 +322,42 @@ async function getMemberPermissions(userId) {
   }
 }
 
-async function requireFounder(req, res, next) {
+async function getAuthedMemberContext(req, res) {
   const cookies = getCookies(req);
   const session = verifyPayload(cookies.army_v2_session);
   if (!session || !session.userId) {
-    return res.status(401).json({ error: "Connexion Discord requise." });
+    res.status(401).json({ error: "Connexion Discord requise." });
+    return null;
   }
   const perms = await getMemberPermissions(session.userId);
-  if (!perms.isFounder) {
+  return { session, perms };
+}
+
+function canAccessRosterKey(perms, rosterKey) {
+  if (!perms) return false;
+  if (perms.isFounder) return true;
+  if (rosterKey === "try") return Boolean(perms.hasTryRole);
+  if (rosterKey === "try-gc") return Boolean(perms.hasTryGcRole);
+  return false;
+}
+
+async function requireFounder(req, res, next) {
+  const ctx = await getAuthedMemberContext(req, res);
+  if (!ctx) return;
+  if (!ctx.perms.isFounder) {
     return res.status(403).json({ error: 'Accès réservé au rôle fondateur ".".' });
   }
-  req.armyUser = { ...session, ...perms };
+  req.armyUser = { ...ctx.session, ...ctx.perms };
   next();
 }
 
-// --- DONNÉES RÈGLEMENT & ACTUALITÉS ---
+// --- DONNÉES RÈGLEMENT, ACTUALITÉS & PLANNINGS COMMUNS ---
 let rulesContent = "Bienvenue sur The Army. Respect, entraide et bonne ambiance.";
 let newsItems = [];
+const rostersStore = {
+  try: [],
+  "try-gc": []
+};
 
 // --- ROUTES EXPRESS ---
 app.get("/", (req, res) => {
@@ -355,6 +374,7 @@ app.get("/api/me", async (req, res) => {
   if (!session || !session.userId) {
     return res.json({
       loggedIn: false,
+      userId: null,
       username: null,
       avatar: null,
       isFounder: false,
@@ -370,6 +390,7 @@ app.get("/api/me", async (req, res) => {
   const perms = await getMemberPermissions(session.userId);
   return res.json({
     loggedIn: true,
+    userId: session.userId,
     username: session.username || "Membre",
     avatar: session.avatar || null,
     ...perms
@@ -405,6 +426,33 @@ app.get("/api/news", (req, res) => {
   });
 });
 
+app.post("/api/news", requireFounder, (req, res) => {
+  const title = String(req.body?.title || "").trim();
+  const content = String(req.body?.content || "").trim();
+  if (!title || !content) {
+    return res.status(400).json({ error: "Titre et contenu requis." });
+  }
+  const item = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    title: title.slice(0, 120),
+    content: content.slice(0, 2000),
+    createdAt: Date.now(),
+    seenBy: []
+  };
+  newsItems.unshift(item);
+  res.status(201).json({
+    ok: true,
+    item: {
+      id: item.id,
+      title: item.title,
+      content: item.content,
+      createdAt: item.createdAt,
+      seenCount: 0,
+      alreadySeen: false
+    }
+  });
+});
+
 app.post("/api/news/:id/seen", (req, res) => {
   const item = newsItems.find((n) => n.id === req.params.id);
   if (!item) {
@@ -434,18 +482,111 @@ app.delete("/api/news/:id", requireFounder, (req, res) => {
   res.json({ ok: true });
 });
 
-app.post("/api/news/:id/seen", (req, res) => {
-  const item = newsItems.find((n) => n.id === req.params.id);
-  if (!item) {
-    return res.status(404).json({ error: "Actualité introuvable." });
+// --- ROUTES PLANNINGS COMMUNS ROSTERS (TRY & TRY GC) ---
+app.get("/api/rosters/:key", async (req, res) => {
+  const key = req.params.key;
+  if (!rostersStore[key]) {
+    return res.status(404).json({ error: "Roster introuvable." });
   }
-  const cookies = getCookies(req);
-  const session = verifyPayload(cookies.army_v2_session);
-  const viewerId = session?.userId || `guest-${req.ip}`;
-  if (!item.seenBy.includes(viewerId)) {
-    item.seenBy.push(viewerId);
+  const ctx = await getAuthedMemberContext(req, res);
+  if (!ctx) return;
+
+  if (!canAccessRosterKey(ctx.perms, key)) {
+    return res.status(403).json({ error: "Accès refusé à ce roster." });
   }
-  res.json({ ok: true, seenCount: item.seenBy.length });
+
+  const members = ctx.perms.isFounder
+    ? rostersStore[key]
+    : rostersStore[key].filter((m) => m.ownerId === ctx.session.userId);
+
+  res.json({ key, members });
+});
+
+app.post("/api/rosters/:key/join", async (req, res) => {
+  const key = req.params.key;
+  if (!rostersStore[key]) {
+    return res.status(404).json({ error: "Roster introuvable." });
+  }
+  const ctx = await getAuthedMemberContext(req, res);
+  if (!ctx) return;
+
+  if (!canAccessRosterKey(ctx.perms, key)) {
+    return res.status(403).json({ error: "Accès refusé à ce roster." });
+  }
+
+  const pseudo = String(req.body?.pseudo || "").trim();
+  const info = String(req.body?.info || "").trim();
+  if (!pseudo) {
+    return res.status(400).json({ error: "Pseudo requis." });
+  }
+
+  const already = rostersStore[key].find((m) => m.ownerId === ctx.session.userId);
+  if (already) {
+    return res.status(409).json({ error: "Tu es déjà inscrit dans ce roster." });
+  }
+
+  const member = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    ownerId: ctx.session.userId,
+    pseudo: pseudo.slice(0, 40),
+    info: info.slice(0, 60),
+    slots: {}
+  };
+  rostersStore[key].push(member);
+
+  const members = ctx.perms.isFounder
+    ? rostersStore[key]
+    : rostersStore[key].filter((m) => m.ownerId === ctx.session.userId);
+
+  res.status(201).json({ ok: true, member, members });
+});
+
+app.post("/api/rosters/:key/slot", async (req, res) => {
+  const key = req.params.key;
+  if (!rostersStore[key]) {
+    return res.status(404).json({ error: "Roster introuvable." });
+  }
+  const ctx = await getAuthedMemberContext(req, res);
+  if (!ctx) return;
+
+  if (!canAccessRosterKey(ctx.perms, key)) {
+    return res.status(403).json({ error: "Accès refusé à ce roster." });
+  }
+
+  const { memberId, slotKey, state } = req.body || {};
+  const allowedStates = ["none", "present", "absent", "maybe"];
+  const member = rostersStore[key].find((m) => m.id === memberId);
+  if (!member) {
+    return res.status(404).json({ error: "Joueur introuvable." });
+  }
+  if (member.ownerId !== ctx.session.userId && !ctx.perms.isFounder) {
+    return res.status(403).json({ error: "Tu ne peux modifier que ton propre planning." });
+  }
+  if (typeof slotKey !== "string" || !allowedStates.includes(state)) {
+    return res.status(400).json({ error: "État de case invalide." });
+  }
+
+  member.slots = member.slots || {};
+  if (state === "none") {
+    delete member.slots[slotKey];
+  } else {
+    member.slots[slotKey] = state;
+  }
+
+  const members = ctx.perms.isFounder
+    ? rostersStore[key]
+    : rostersStore[key].filter((m) => m.ownerId === ctx.session.userId);
+
+  res.json({ ok: true, member, members });
+});
+
+app.delete("/api/rosters/:key/:memberId", requireFounder, (req, res) => {
+  const key = req.params.key;
+  if (!rostersStore[key]) {
+    return res.status(404).json({ error: "Roster introuvable." });
+  }
+  rostersStore[key] = rostersStore[key].filter((m) => m.id !== req.params.memberId);
+  res.json({ ok: true, members: rostersStore[key] });
 });
 
 app.get("/auth/discord", (req, res) => {
