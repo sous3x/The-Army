@@ -190,6 +190,12 @@
       background: rgba(255, 255, 255, 0.24);
     }
 
+    .btn-warn {
+      background: rgba(251, 191, 36, 0.2);
+      color: #fef3c7;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+    }
+
     .btn-seen {
       background: rgba(52, 211, 153, 0.2);
       color: #d1fae5;
@@ -201,6 +207,14 @@
     .btn-seen:disabled {
       opacity: 0.72;
       cursor: default;
+    }
+
+    .seen-list {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.82rem;
+      color: var(--muted);
     }
 
     nav {
@@ -356,6 +370,26 @@
       justify-content: space-between;
     }
 
+    .roster-actions-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .week-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: rgba(96, 165, 250, 0.2);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #dbeafe;
+    }
+
     .legend {
       display: flex;
       flex-wrap: wrap;
@@ -488,6 +522,9 @@
         <span class="profile-avatar" id="userAvatarWrap"></span>
         <span id="userName">Membre</span>
         <span class="founder-tag" id="founderBadge" style="display: none;">Fondateur</span>
+        <button class="btn-secondary" id="logoutBtn" type="button" style="padding: 5px 11px; font-size: 0.82rem; border-radius: 999px;">
+          Déconnexion
+        </button>
       </div>
     </div>
 
@@ -563,14 +600,21 @@
         </p>
 
         <div class="roster-toolbar">
-          <div class="legend">
-            <span><i class="dot dot-present"></i> 1 clic : Présent</span>
-            <span><i class="dot dot-absent"></i> 2 clics : Absent</span>
-            <span><i class="dot dot-maybe"></i> 3 clics : Pas sûr</span>
+          <span class="week-badge" id="tryWeekBadge">📅 Semaine</span>
+          <div class="roster-actions-right">
+            <button class="btn-warn" id="tryResetBtn" type="button" style="display: none;" onclick="resetRosterSlotsNow('try')">
+              Réinitialiser toutes les cases maintenant
+            </button>
+            <button class="btn-secondary" id="tryAllBtn" type="button" style="display: none;" onclick="toggleAllView('try')">
+              Voir le planning de tout le monde
+            </button>
           </div>
-          <button class="btn-secondary" id="tryAllBtn" type="button" style="display: none;" onclick="toggleAllView('try')">
-            Voir le planning de tout le monde
-          </button>
+        </div>
+
+        <div class="legend">
+          <span><i class="dot dot-present"></i> 1 clic : Présent</span>
+          <span><i class="dot dot-absent"></i> 2 clics : Absent</span>
+          <span><i class="dot dot-maybe"></i> 3 clics : Pas sûr</span>
         </div>
 
         <div id="tryScheduleContainer"></div>
@@ -605,14 +649,21 @@
         </p>
 
         <div class="roster-toolbar">
-          <div class="legend">
-            <span><i class="dot dot-present"></i> 1 clic : Présent</span>
-            <span><i class="dot dot-absent"></i> 2 clics : Absent</span>
-            <span><i class="dot dot-maybe"></i> 3 clics : Pas sûr</span>
+          <span class="week-badge" id="tryGcWeekBadge">📅 Semaine</span>
+          <div class="roster-actions-right">
+            <button class="btn-warn" id="tryGcResetBtn" type="button" style="display: none;" onclick="resetRosterSlotsNow('try-gc')">
+              Réinitialiser toutes les cases maintenant
+            </button>
+            <button class="btn-secondary" id="tryGcAllBtn" type="button" style="display: none;" onclick="toggleAllView('try-gc')">
+              Voir le planning de tout le monde
+            </button>
           </div>
-          <button class="btn-secondary" id="tryGcAllBtn" type="button" style="display: none;" onclick="toggleAllView('try-gc')">
-            Voir le planning de tout le monde
-          </button>
+        </div>
+
+        <div class="legend">
+          <span><i class="dot dot-present"></i> 1 clic : Présent</span>
+          <span><i class="dot dot-absent"></i> 2 clics : Absent</span>
+          <span><i class="dot dot-maybe"></i> 3 clics : Pas sûr</span>
         </div>
 
         <div id="tryGcScheduleContainer"></div>
@@ -621,15 +672,15 @@
   </main>
 
   <script>
-    const STORAGE_KEY = "the_army_v7_data";
-    const SEEN_STORAGE_KEY = "the_army_v7_seen_news";
+    const STORAGE_KEY = "the_army_v8_data";
+    const SEEN_STORAGE_KEY = "the_army_v8_seen_news";
     const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
     const SLOTS = ["18h–19h", "19h–20h", "20h–21h", "21h–22h", "22h–23h"];
     const STATES = ["none", "present", "absent", "maybe"];
 
     function getCurrentWeekDates() {
       const now = new Date();
-      const dayOfWeek = now.getDay(); // 0 = Dimanche, 1 = Lundi, ..., 6 = Samedi
+      const dayOfWeek = now.getDay();
       const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
       const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
 
@@ -644,6 +695,17 @@
       });
     }
 
+    function updateWeekBadges() {
+      const week = getCurrentWeekDates();
+      const first = week[0]?.dateLabel || "";
+      const last = week[week.length - 1]?.dateLabel || "";
+      const text = `📅 Semaine du ${first} au ${last}`;
+      const b1 = document.getElementById("tryWeekBadge");
+      const b2 = document.getElementById("tryGcWeekBadge");
+      if (b1) b1.textContent = text;
+      if (b2) b2.textContent = text;
+    }
+
     const initialData = {
       actus: [
         {
@@ -651,7 +713,8 @@
           title: "Bienvenue chez The Army !",
           date: "07/12/2026",
           text: "On est ravis de te voir ici. Passe un bon moment avec la team !",
-          seenCount: 0
+          seenCount: 0,
+          seenUsers: []
         }
       ],
       rosters: {
@@ -731,6 +794,31 @@
 
     document.getElementById("discordLoginBtn").addEventListener("click", loginDiscord);
 
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      try {
+        await fetch("/auth/logout", {
+          method: "POST",
+          credentials: "same-origin"
+        });
+      } catch {}
+      showAllMode = { try: false, "try-gc": false };
+      authState = {
+        loggedIn: false,
+        userId: null,
+        username: null,
+        avatar: null,
+        isFounder: false,
+        hasTryRole: false,
+        hasTryGcRole: false,
+        canAccessTry: false,
+        canAccessTryGc: false,
+        canManageRules: false,
+        canManageNews: false
+      };
+      renderAuth();
+      renderAll();
+    });
+
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const tab = btn.dataset.tab;
@@ -771,7 +859,8 @@
                 title: n.title,
                 date: n.createdAt ? new Date(n.createdAt).toLocaleDateString("fr-FR") : "",
                 text: n.content,
-                seenCount: Number(n.seenCount || 0)
+                seenCount: Number(n.seenCount || 0),
+                seenUsers: Array.isArray(n.seenUsers) ? n.seenUsers : []
               };
             });
             saveSeenIds();
@@ -825,6 +914,7 @@
       renderAuth();
       renderAll();
       await Promise.all([
+        loadNewsFromServer(),
         loadRosterFromServer("try"),
         loadRosterFromServer("try-gc")
       ]);
@@ -865,6 +955,8 @@
 
       document.getElementById("tryAllBtn").style.display = authState.isFounder ? "inline-flex" : "none";
       document.getElementById("tryGcAllBtn").style.display = authState.isFounder ? "inline-flex" : "none";
+      document.getElementById("tryResetBtn").style.display = authState.isFounder ? "inline-flex" : "none";
+      document.getElementById("tryGcResetBtn").style.display = authState.isFounder ? "inline-flex" : "none";
     }
 
     function renderRules() {
@@ -877,6 +969,7 @@
       el.innerHTML = data.actus.length
         ? data.actus.map((a) => {
             const isDone = seenNewsIds.includes(a.id);
+            const seenNames = Array.isArray(a.seenUsers) ? a.seenUsers : [];
             return `
               <div class="card">
                 ${a.date ? `<p class="muted">${esc(a.date)}</p>` : ""}
@@ -892,6 +985,11 @@
                   </button>
                   ${authState.canManageNews ? `<button class="del-btn" type="button" onclick="deleteActu('${esc(a.id)}')">Supprimer</button>` : ""}
                 </div>
+                ${authState.isFounder ? `
+                  <div class="seen-list">
+                    <strong>Ont cliqué sur Vu :</strong> ${seenNames.length ? seenNames.map((n) => esc(n)).join(", ") : "personne pour l'instant"}
+                  </div>
+                ` : ""}
               </div>
             `;
           }).join("")
@@ -953,6 +1051,7 @@
     }
 
     function renderRosterSection(rosterKey) {
+      updateWeekBadges();
       const isTry = rosterKey === "try";
       const canAccess = isTry ? authState.canAccessTry : authState.canAccessTryGc;
       if (!canAccess) return;
@@ -988,6 +1087,31 @@
         containerEl.innerHTML = `<p class="muted" style="margin-top:16px;">Ajoute ton pseudo ci-dessus pour débloquer ton planning.</p>`;
       }
     }
+
+    window.resetRosterSlotsNow = async function (rosterKey) {
+      if (!authState.isFounder) return;
+      data.rosters[rosterKey] = (data.rosters[rosterKey] || []).map((m) => ({
+        ...m,
+        slots: {}
+      }));
+      saveData();
+      renderRosterSection(rosterKey);
+
+      try {
+        const res = await fetch(`/api/rosters/${encodeURIComponent(rosterKey)}/reset-slots`, {
+          method: "POST",
+          credentials: "same-origin"
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json.members)) {
+            data.rosters[rosterKey] = json.members;
+            saveData();
+            renderRosterSection(rosterKey);
+          }
+        }
+      } catch {}
+    };
 
     window.toggleAllView = async function (rosterKey) {
       if (!authState.isFounder) return;
@@ -1116,8 +1240,9 @@
         if (res.ok) {
           const json = await res.json();
           const item = data.actus.find((x) => x.id === id);
-          if (item && typeof json.seenCount === "number") {
-            item.seenCount = json.seenCount;
+          if (item) {
+            if (typeof json.seenCount === "number") item.seenCount = json.seenCount;
+            if (Array.isArray(json.seenUsers)) item.seenUsers = json.seenUsers;
             saveData();
           }
           renderActus();
@@ -1128,6 +1253,9 @@
       const item = data.actus.find((x) => x.id === id);
       if (item) {
         item.seenCount = Number(item.seenCount || 0) + 1;
+        const who = authState.username || "Visiteur";
+        item.seenUsers = Array.isArray(item.seenUsers) ? item.seenUsers : [];
+        if (!item.seenUsers.includes(who)) item.seenUsers.push(who);
         saveData();
       }
       renderActus();
@@ -1169,7 +1297,8 @@
             title,
             date,
             text,
-            seenCount: 0
+            seenCount: 0,
+            seenUsers: []
           });
           saveData();
           e.target.reset();
@@ -1183,7 +1312,8 @@
         title,
         date,
         text,
-        seenCount: 0
+        seenCount: 0,
+        seenUsers: []
       });
       saveData();
       e.target.reset();
@@ -1214,6 +1344,7 @@
     });
 
     function renderAll() {
+      updateWeekBadges();
       renderRules();
       renderActus();
       renderRosterSection("try");

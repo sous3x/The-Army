@@ -58,7 +58,11 @@ function loadPersistedData() {
       rulesContent = raw.rulesContent;
     }
     if (Array.isArray(raw.newsItems)) {
-      newsItems = raw.newsItems;
+      newsItems = raw.newsItems.map((n) => ({
+        ...n,
+        seenBy: Array.isArray(n.seenBy) ? n.seenBy : [],
+        seenUsers: Array.isArray(n.seenUsers) ? n.seenUsers : []
+      }));
     }
     if (raw.rostersStore && typeof raw.rostersStore === "object") {
       rostersStore.try = Array.isArray(raw.rostersStore.try) ? raw.rostersStore.try : [];
@@ -91,8 +95,10 @@ function savePersistedData() {
   }
 }
 
-function resetRosterSlots() {
-  for (const key of Object.keys(rostersStore)) {
+function resetRosterSlots(targetKey = null) {
+  const keys = targetKey ? [targetKey] : Object.keys(rostersStore);
+  for (const key of keys) {
+    if (!rostersStore[key]) continue;
     rostersStore[key] = (rostersStore[key] || []).map((member) => ({
       ...member,
       slots: {}
@@ -482,10 +488,11 @@ app.put("/api/rules", requireFounder, (req, res) => {
   res.json({ ok: true, content: rulesContent });
 });
 
-app.get("/api/news", (req, res) => {
+app.get("/api/news", async (req, res) => {
   const cookies = getCookies(req);
   const session = verifyPayload(cookies.army_v2_session);
   const viewerId = session?.userId || `guest-${req.ip}`;
+  const perms = session?.userId ? await getMemberPermissions(session.userId) : { isFounder: false };
 
   res.json({
     news: newsItems.map((item) => ({
@@ -494,7 +501,8 @@ app.get("/api/news", (req, res) => {
       content: item.content,
       createdAt: item.createdAt,
       seenCount: item.seenBy.length,
-      alreadySeen: item.seenBy.includes(viewerId)
+      alreadySeen: item.seenBy.includes(viewerId),
+      seenUsers: perms.isFounder ? item.seenUsers || [] : undefined
     }))
   });
 });
@@ -510,7 +518,8 @@ app.post("/api/news", requireFounder, (req, res) => {
     title: title.slice(0, 120),
     content: content.slice(0, 2000),
     createdAt: Date.now(),
-    seenBy: []
+    seenBy: [],
+    seenUsers: []
   };
   newsItems.unshift(item);
   savePersistedData();
@@ -522,7 +531,8 @@ app.post("/api/news", requireFounder, (req, res) => {
       content: item.content,
       createdAt: item.createdAt,
       seenCount: 0,
-      alreadySeen: false
+      alreadySeen: false,
+      seenUsers: []
     }
   });
 });
@@ -535,16 +545,22 @@ app.post("/api/news/:id/seen", (req, res) => {
   const cookies = getCookies(req);
   const session = verifyPayload(cookies.army_v2_session);
   const viewerId = session?.userId || `guest-${req.ip}`;
+  const readerName = session?.username || "Visiteur";
 
+  item.seenUsers = Array.isArray(item.seenUsers) ? item.seenUsers : [];
   const alreadySeen = item.seenBy.includes(viewerId);
   if (!alreadySeen) {
     item.seenBy.push(viewerId);
+    if (!item.seenUsers.includes(readerName)) {
+      item.seenUsers.push(readerName);
+    }
     savePersistedData();
   }
   res.json({
     ok: true,
     seenCount: item.seenBy.length,
-    alreadySeen: true
+    alreadySeen: true,
+    seenUsers: item.seenUsers
   });
 });
 
@@ -658,6 +674,15 @@ app.post("/api/rosters/:key/slot", async (req, res) => {
   res.json({ ok: true, member, members });
 });
 
+app.post("/api/rosters/:key/reset-slots", requireFounder, (req, res) => {
+  const key = req.params.key;
+  if (!rostersStore[key]) {
+    return res.status(404).json({ error: "Roster introuvable." });
+  }
+  resetRosterSlots(key);
+  res.json({ ok: true, members: rostersStore[key] });
+});
+
 app.delete("/api/rosters/:key/:memberId", requireFounder, (req, res) => {
   const key = req.params.key;
   if (!rostersStore[key]) {
@@ -756,6 +781,11 @@ app.get("/auth/discord/callback", async (req, res) => {
     console.error("Erreur callback :", err.message);
     return res.status(500).send("Erreur lors de la connexion Discord.");
   }
+});
+
+app.post("/auth/logout", (req, res) => {
+  res.clearCookie("army_v2_session");
+  res.json({ ok: true });
 });
 
 app.listen(PORT, () => {
