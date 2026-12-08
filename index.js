@@ -44,6 +44,8 @@ app.use(express.json());
 
 // --- DONNÉES RÈGLEMENT, ACTUALITÉS & PLANNINGS COMMUNS ---
 let rulesContent = "Bienvenue sur The Army. Respect, entraide et bonne ambiance.";
+let teamRulesContent =
+  "Règlement Team :\n1. Ponctualité et communication sur les disponibilités.\n2. Écoute des calls et respect de l'équipe en try.";
 let newsItems = [];
 const rostersStore = {
   try: [],
@@ -57,6 +59,9 @@ function loadPersistedData() {
     if (typeof raw.rulesContent === "string") {
       rulesContent = raw.rulesContent;
     }
+    if (typeof raw.teamRulesContent === "string") {
+      teamRulesContent = raw.teamRulesContent;
+    }
     if (Array.isArray(raw.newsItems)) {
       newsItems = raw.newsItems.map((n) => ({
         ...n,
@@ -65,9 +70,11 @@ function loadPersistedData() {
       }));
     }
     if (raw.rostersStore && typeof raw.rostersStore === "object") {
-      rostersStore.try = Array.isArray(raw.rostersStore.try) ? raw.rostersStore.try : [];
+      rostersStore.try = Array.isArray(raw.rostersStore.try)
+        ? raw.rostersStore.try.map((m) => ({ ...m, slots: m.slots || {} }))
+        : [];
       rostersStore["try-gc"] = Array.isArray(raw.rostersStore["try-gc"])
-        ? raw.rostersStore["try-gc"]
+        ? raw.rostersStore["try-gc"].map((m) => ({ ...m, slots: m.slots || {} }))
         : [];
     }
   } catch (err) {
@@ -82,6 +89,7 @@ function savePersistedData() {
       JSON.stringify(
         {
           rulesContent,
+          teamRulesContent,
           newsItems,
           rostersStore
         },
@@ -476,16 +484,29 @@ app.get("/api/me", async (req, res) => {
 });
 
 app.get("/api/rules", (req, res) => {
-  res.json({ content: rulesContent });
+  res.json({
+    content: rulesContent,
+    teamContent: teamRulesContent
+  });
 });
 
 app.put("/api/rules", requireFounder, (req, res) => {
-  if (typeof req.body?.content !== "string") {
+  const hasGeneral = typeof req.body?.content === "string";
+  const hasTeam = typeof req.body?.teamContent === "string";
+
+  if (!hasGeneral && !hasTeam) {
     return res.status(400).json({ error: "Contenu du règlement invalide." });
   }
-  rulesContent = req.body.content;
+
+  if (hasGeneral) rulesContent = req.body.content;
+  if (hasTeam) teamRulesContent = req.body.teamContent;
+
   savePersistedData();
-  res.json({ ok: true, content: rulesContent });
+  res.json({
+    ok: true,
+    content: rulesContent,
+    teamContent: teamRulesContent
+  });
 });
 
 app.get("/api/news", async (req, res) => {
