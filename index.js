@@ -14,7 +14,14 @@ const {
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DATA_FILE = path.join(__dirname, "army-data.json");
+
+// Dossier persistant (ex. DATA_DIR=/data sur volume monté) avec repli sur __dirname
+const DATA_DIR = process.env.DATA_DIR || __dirname;
+if (!fs.existsSync(DATA_DIR)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+}
+const DATA_FILE = path.join(DATA_DIR, "army-data.json");
+const BACKUP_FILE = path.join(DATA_DIR, "army-data.bak.json");
 
 // IDs et noms de rôles Discord — The Army
 const GUILD_ID = process.env.DISCORD_GUILD_ID || "1531629081999708160";
@@ -52,54 +59,71 @@ const rostersStore = {
   "try-gc": []
 };
 
+function applyParsedData(raw) {
+  if (!raw || typeof raw !== "object") return;
+  if (typeof raw.rulesContent === "string") {
+    rulesContent = raw.rulesContent;
+  }
+  if (typeof raw.teamRulesContent === "string") {
+    teamRulesContent = raw.teamRulesContent;
+  }
+  if (Array.isArray(raw.newsItems)) {
+    newsItems = raw.newsItems.map((n) => ({
+      ...n,
+      seenBy: Array.isArray(n.seenBy) ? n.seenBy : [],
+      seenUsers: Array.isArray(n.seenUsers) ? n.seenUsers : []
+    }));
+  }
+  if (raw.rostersStore && typeof raw.rostersStore === "object") {
+    rostersStore.try = Array.isArray(raw.rostersStore.try)
+      ? raw.rostersStore.try.map((m) => ({ ...m, slots: m.slots || {} }))
+      : [];
+    rostersStore["try-gc"] = Array.isArray(raw.rostersStore["try-gc"])
+      ? raw.rostersStore["try-gc"].map((m) => ({ ...m, slots: m.slots || {} }))
+      : [];
+  }
+}
+
 function loadPersistedData() {
-  try {
-    if (!fs.existsSync(DATA_FILE)) return;
-    const raw = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
-    if (typeof raw.rulesContent === "string") {
-      rulesContent = raw.rulesContent;
+  for (const candidate of [DATA_FILE, BACKUP_FILE]) {
+    try {
+      if (!fs.existsSync(candidate)) continue;
+      const raw = JSON.parse(fs.readFileSync(candidate, "utf8"));
+      applyParsedData(raw);
+      console.log(`📂 Données chargées depuis ${candidate}`);
+      return;
+    } catch (err) {
+      console.error(`Erreur lecture ${candidate} :`, err.message);
     }
-    if (typeof raw.teamRulesContent === "string") {
-      teamRulesContent = raw.teamRulesContent;
-    }
-    if (Array.isArray(raw.newsItems)) {
-      newsItems = raw.newsItems.map((n) => ({
-        ...n,
-        seenBy: Array.isArray(n.seenBy) ? n.seenBy : [],
-        seenUsers: Array.isArray(n.seenUsers) ? n.seenUsers : []
-      }));
-    }
-    if (raw.rostersStore && typeof raw.rostersStore === "object") {
-      rostersStore.try = Array.isArray(raw.rostersStore.try)
-        ? raw.rostersStore.try.map((m) => ({ ...m, slots: m.slots || {} }))
-        : [];
-      rostersStore["try-gc"] = Array.isArray(raw.rostersStore["try-gc"])
-        ? raw.rostersStore["try-gc"].map((m) => ({ ...m, slots: m.slots || {} }))
-        : [];
-    }
-  } catch (err) {
-    console.error("Erreur lecture army-data.json :", err.message);
   }
 }
 
 function savePersistedData() {
+  const payload = JSON.stringify(
+    {
+      rulesContent,
+      teamRulesContent,
+      newsItems,
+      rostersStore
+    },
+    null,
+    2
+  );
+  const tmpFile = `${DATA_FILE}.tmp`;
+
   try {
-    fs.writeFileSync(
-      DATA_FILE,
-      JSON.stringify(
-        {
-          rulesContent,
-          teamRulesContent,
-          newsItems,
-          rostersStore
-        },
-        null,
-        2
-      ),
-      "utf8"
-    );
+    fs.writeFileSync(tmpFile, payload, "utf8");
+    if (fs.existsSync(DATA_FILE)) {
+      try {
+        fs.copyFileSync(DATA_FILE, BACKUP_FILE);
+      } catch {}
+    }
+    fs.renameSync(tmpFile, DATA_FILE);
   } catch (err) {
     console.error("Erreur sauvegarde army-data.json :", err.message);
+    try {
+      if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+    } catch {}
   }
 }
 

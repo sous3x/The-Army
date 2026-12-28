@@ -209,6 +209,16 @@
       cursor: default;
     }
 
+    .status-note {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: #fde68a;
+    }
+
+    .status-note.ok {
+      color: #a7f3d0;
+    }
+
     .seen-list {
       margin-top: 10px;
       padding-top: 8px;
@@ -276,7 +286,6 @@
       font-size: 0.95rem;
     }
 
-    /* --- ACTUS : 1 GRANDE EN HAUT + PETITS CARRÉS EN DESSOUS --- */
     .actus-layout {
       margin-top: 18px;
       display: grid;
@@ -376,7 +385,6 @@
       justify-content: space-between;
     }
 
-    /* --- RÈGLEMENT : 2 ONGLETS (RÈGLEMENT / RÈGLEMENT TEAM) --- */
     .rules-subtabs {
       margin-top: 16px;
       display: flex;
@@ -644,7 +652,7 @@
       <form class="form-box" id="actusForm" style="display: none;">
         <div class="form-row">
           <input type="text" id="actusTitle" placeholder="Titre de l'annonce" required />
-          <input type="text" id="actusDate" placeholder="Date (ex. 08/12/2026)" required />
+          <input type="text" id="actusDate" placeholder="Date (ex. 28/12/2026)" />
         </div>
         <textarea id="actusText" rows="3" placeholder="Écris ton message pour la team..." required></textarea>
         <div>
@@ -652,6 +660,7 @@
         </div>
       </form>
 
+      <div class="status-note" id="actusStatus" style="display: none;"></div>
       <div class="actus-layout" id="actusList"></div>
     </section>
 
@@ -670,6 +679,7 @@
       </div>
 
       <div class="rules-box" id="rulesDisplay">Chargement du règlement...</div>
+      <div class="status-note" id="rulesStatus" style="display: none;"></div>
 
       <form class="form-box" id="rulesForm" style="display: none;">
         <label class="muted" id="rulesEditLabel" for="rulesTextarea">Modifier le règlement</label>
@@ -718,6 +728,8 @@
             </button>
           </div>
         </div>
+
+        <div class="status-note" id="tryStatus" style="display: none;"></div>
 
         <div class="legend">
           <span><i class="dot dot-present"></i> 1 clic : Présent</span>
@@ -768,6 +780,8 @@
           </div>
         </div>
 
+        <div class="status-note" id="tryGcStatus" style="display: none;"></div>
+
         <div class="legend">
           <span><i class="dot dot-present"></i> 1 clic : Présent</span>
           <span><i class="dot dot-absent"></i> 2 clics : Absent</span>
@@ -782,32 +796,43 @@
   <script>
     const STORAGE_KEY = "the_army_v9_data";
     const SEEN_STORAGE_KEY = "the_army_v9_seen_news";
+    const RULES_BACKUP_KEY = "the_army_v9_rules_backup";
     const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
     const SLOTS = ["18h–19h", "19h–20h", "20h–21h", "21h–22h", "22h–23h"];
     const STATES = ["none", "present", "absent", "maybe"];
 
-    function getCurrentWeekDates() {
-      const now = new Date();
-      const dayOfWeek = now.getDay();
-      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+    function cloneDefault(obj) {
+      if (typeof structuredClone === "function") return structuredClone(obj);
+      return JSON.parse(JSON.stringify(obj));
+    }
 
+    function getMondayDate(refDate = new Date()) {
+      const dayOfWeek = refDate.getDay();
+      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      return new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate() + diffToMonday);
+    }
+
+    function getWeekKey() {
+      const m = getMondayDate();
+      const yyyy = m.getFullYear();
+      const mm = String(m.getMonth() + 1).padStart(2, "0");
+      const dd = String(m.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function getCurrentWeekDates() {
+      const monday = getMondayDate();
       return DAYS.map((dayName, idx) => {
         const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + idx);
         const dd = String(d.getDate()).padStart(2, "0");
         const mm = String(d.getMonth() + 1).padStart(2, "0");
-        return {
-          dayName,
-          dateLabel: `${dd}/${mm}`
-        };
+        return { dayName, dateLabel: `${dd}/${mm}` };
       });
     }
 
     function updateWeekBadges() {
       const week = getCurrentWeekDates();
-      const first = week[0]?.dateLabel || "";
-      const last = week[week.length - 1]?.dateLabel || "";
-      const text = `📅 Semaine du ${first} au ${last}`;
+      const text = `📅 Semaine du ${week[0]?.dateLabel || ""} au ${week[week.length - 1]?.dateLabel || ""}`;
       const b1 = document.getElementById("tryWeekBadge");
       const b2 = document.getElementById("tryGcWeekBadge");
       if (b1) b1.textContent = text;
@@ -819,7 +844,7 @@
         {
           id: "1",
           title: "Bienvenue chez The Army !",
-          date: "08/12/2026",
+          date: "28/12/2026",
           text: "On est ravis de te voir ici. Passe un bon moment avec la team !",
           seenCount: 0,
           seenUsers: []
@@ -831,14 +856,18 @@
       }
     };
 
+    const DEFAULT_RULES = "1. Respect & bonne humeur : on s'entraide et on reste cool en toutes circonstances.\n2. Rôles & rosters : chacun son espace selon son rôle sur le serveur Discord.";
+    const DEFAULT_TEAM_RULES = "1. Disponibilités : remplis ton planning chaque semaine.\n2. Communication : préviens en cas d'absence ou de retard.\n3. Esprit d'équipe : respect des calls et bonne mentalité.";
+
     let data = loadData();
     let seenNewsIds = loadSeenIds();
     let showAllMode = { try: false, "try-gc": false };
     let activeRulesTab = "general";
     let selectedArchiveActuId = null;
+    let rulesDirty = false;
 
-    let rulesText = "1. Respect & bonne humeur : on s'entraide et on reste cool en toutes circonstances.\n2. Rôles & rosters : chacun son espace selon son rôle sur le serveur Discord.";
-    let teamRulesText = "1. Disponibilités : remplis ton planning chaque semaine.\n2. Communication : préviens en cas d'absence ou de retard.\n3. Esprit d'équipe : respect des calls et bonne mentalité.";
+    let rulesText = DEFAULT_RULES;
+    let teamRulesText = DEFAULT_TEAM_RULES;
 
     let authState = {
       loggedIn: false,
@@ -854,25 +883,40 @@
       canManageNews: false
     };
 
+    function setStatus(elId, message, isOk = false) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      if (!message) {
+        el.style.display = "none";
+        el.textContent = "";
+        return;
+      }
+      el.style.display = "block";
+      el.textContent = message;
+      el.classList.toggle("ok", Boolean(isOk));
+    }
+
     function loadData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(initialData);
+        if (!raw) return cloneDefault(initialData);
         const parsed = JSON.parse(raw);
         return {
-          actus: Array.isArray(parsed.actus) ? parsed.actus : initialData.actus,
+          actus: Array.isArray(parsed.actus) ? parsed.actus : cloneDefault(initialData.actus),
           rosters: {
             try: Array.isArray(parsed.rosters?.try) ? parsed.rosters.try : [],
             "try-gc": Array.isArray(parsed.rosters?.["try-gc"]) ? parsed.rosters["try-gc"] : []
           }
         };
       } catch {
-        return structuredClone(initialData);
+        return cloneDefault(initialData);
       }
     }
 
     function saveData() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch {}
     }
 
     function loadSeenIds() {
@@ -886,7 +930,25 @@
     }
 
     function saveSeenIds() {
-      localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(seenNewsIds));
+      try {
+        localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(seenNewsIds));
+      } catch {}
+    }
+
+    function loadRulesBackup() {
+      try {
+        const raw = localStorage.getItem(RULES_BACKUP_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.content === "string" && parsed.content.trim()) rulesText = parsed.content;
+        if (typeof parsed.teamContent === "string" && parsed.teamContent.trim()) teamRulesText = parsed.teamContent;
+      } catch {}
+    }
+
+    function saveRulesBackup() {
+      try {
+        localStorage.setItem(RULES_BACKUP_KEY, JSON.stringify({ content: rulesText, teamContent: teamRulesText }));
+      } catch {}
     }
 
     function esc(str) {
@@ -905,10 +967,7 @@
 
     document.getElementById("logoutBtn").addEventListener("click", async () => {
       try {
-        await fetch("/auth/logout", {
-          method: "POST",
-          credentials: "same-origin"
-        });
+        await fetch("/auth/logout", { method: "POST", credentials: "same-origin" });
       } catch {}
       showAllMode = { try: false, "try-gc": false };
       authState = {
@@ -937,29 +996,104 @@
         document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
         const panel = document.getElementById(`panel-${tab}`);
         if (panel) panel.classList.add("active");
+
+        if (tab === "try") loadRosterFromServer("try");
+        if (tab === "try-gc") loadRosterFromServer("try-gc");
+        if (tab === "regle") loadRulesFromServer();
+        if (tab === "actus") loadNewsFromServer();
       });
     });
 
+    function renderAuth() {
+      const guestActions = document.getElementById("guestActions");
+      const userProfile = document.getElementById("userProfile");
+      const userName = document.getElementById("userName");
+      const userAvatarWrap = document.getElementById("userAvatarWrap");
+      const founderBadge = document.getElementById("founderBadge");
+
+      if (authState.loggedIn) {
+        guestActions.style.display = "none";
+        userProfile.classList.add("visible");
+        userName.textContent = authState.username || "Membre";
+        founderBadge.style.display = authState.isFounder ? "inline-flex" : "none";
+
+        if (authState.avatar) {
+          userAvatarWrap.innerHTML = `<img class="profile-avatar" src="${esc(authState.avatar)}" alt="" />`;
+        } else {
+          userAvatarWrap.textContent = (authState.username || "M").slice(0, 1).toUpperCase();
+        }
+      } else {
+        guestActions.style.display = "flex";
+        userProfile.classList.remove("visible");
+        founderBadge.style.display = "none";
+      }
+
+      document.getElementById("actusForm").style.display = authState.canManageNews ? "grid" : "none";
+      document.getElementById("rulesForm").style.display = authState.canManageRules ? "grid" : "none";
+
+      renderRosterLock("try", authState.canAccessTry);
+      renderRosterLock("try-gc", authState.canAccessTryGc);
+    }
+
+    function renderRosterLock(type, allowed) {
+      const isGc = type === "try-gc";
+      const lockEl = document.getElementById(isGc ? "lock-try-gc" : "lock-try");
+      const contentEl = document.getElementById(isGc ? "content-try-gc" : "content-try");
+      if (lockEl) lockEl.style.display = allowed ? "none" : "grid";
+      if (contentEl) contentEl.style.display = allowed ? "block" : "none";
+    }
+
+    async function loadSession() {
+      try {
+        const res = await fetch("/api/me", { credentials: "same-origin" });
+        if (res.ok) {
+          const json = await res.json();
+          authState = { ...authState, ...json };
+        }
+      } catch {}
+      renderAuth();
+    }
+
+    /* --- RÈGLEMENT --- */
     function switchRulesTab(tabName) {
       activeRulesTab = tabName === "team" ? "team" : "general";
       document.getElementById("subtabGeneral").classList.toggle("active", activeRulesTab === "general");
       document.getElementById("subtabTeam").classList.toggle("active", activeRulesTab === "team");
+      rulesDirty = false;
       renderRules();
     }
 
+    function renderRules() {
+      const isTeam = activeRulesTab === "team";
+      const currentText = isTeam ? teamRulesText : rulesText;
+      document.getElementById("rulesDisplay").textContent = currentText;
+      document.getElementById("rulesEditLabel").textContent = isTeam
+        ? "Modifier le règlement team"
+        : "Modifier le règlement";
+
+      const textarea = document.getElementById("rulesTextarea");
+      if (textarea && !rulesDirty) {
+        textarea.value = currentText;
+      }
+    }
+
+    document.getElementById("rulesTextarea").addEventListener("input", () => {
+      rulesDirty = true;
+    });
+
     async function loadRulesFromServer() {
+      loadRulesBackup();
       try {
         const res = await fetch("/api/rules", { credentials: "same-origin" });
-        if (res.ok) {
-          const json = await res.json();
-          if (typeof json.content === "string" && json.content.trim()) {
-            rulesText = json.content;
-          }
-          if (typeof json.teamContent === "string" && json.teamContent.trim()) {
-            teamRulesText = json.teamContent;
-          }
-        }
-      } catch {}
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (typeof json.content === "string" && json.content.trim()) rulesText = json.content;
+        if (typeof json.teamContent === "string" && json.teamContent.trim()) teamRulesText = json.teamContent;
+        saveRulesBackup();
+        setStatus("rulesStatus", "");
+      } catch {
+        setStatus("rulesStatus", "⚠️ Serveur injoignable : affichage de la copie locale.");
+      }
       renderRules();
     }
 
@@ -967,55 +1101,53 @@
       e.preventDefault();
       const val = document.getElementById("rulesTextarea").value;
       const isTeam = activeRulesTab === "team";
-
-      if (isTeam) {
-        teamRulesText = val;
-      } else {
-        rulesText = val;
-      }
-      renderRules();
+      const payload = isTeam ? { teamContent: val } : { content: val };
 
       try {
-        const payload = isTeam ? { teamContent: val } : { content: val };
         const res = await fetch("/api/rules", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           credentials: "same-origin",
           body: JSON.stringify(payload)
         });
-        if (res.ok) {
-          const json = await res.json();
-          if (typeof json.content === "string") rulesText = json.content;
-          if (typeof json.teamContent === "string") teamRulesText = json.teamContent;
-          renderRules();
-        }
-      } catch {}
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (typeof json.content === "string") rulesText = json.content;
+        if (typeof json.teamContent === "string") teamRulesText = json.teamContent;
+        rulesDirty = false;
+        saveRulesBackup();
+        renderRules();
+        setStatus("rulesStatus", "✅ Règlement enregistré sur le serveur.", true);
+      } catch {
+        setStatus("rulesStatus", "❌ Échec de l'enregistrement serveur (vérifie ta connexion / droits).");
+      }
     });
 
+    /* --- ACTUS --- */
     async function loadNewsFromServer() {
       try {
         const res = await fetch("/api/news", { credentials: "same-origin" });
-        if (res.ok) {
-          const json = await res.json();
-          if (Array.isArray(json.news) && json.news.length > 0) {
-            data.actus = json.news.map((n) => {
-              if (n.alreadySeen && !seenNewsIds.includes(n.id)) {
-                seenNewsIds.push(n.id);
-              }
-              return {
-                id: n.id,
-                title: n.title,
-                date: n.createdAt ? new Date(n.createdAt).toLocaleDateString("fr-FR") : "",
-                text: n.content,
-                seenCount: Number(n.seenCount || 0),
-                seenUsers: Array.isArray(n.seenUsers) ? n.seenUsers : []
-              };
-            });
-            saveSeenIds();
-            saveData();
-          }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (Array.isArray(json.news) && json.news.length > 0) {
+          data.actus = json.news.map((n) => {
+            if (n.alreadySeen && !seenNewsIds.includes(n.id)) seenNewsIds.push(n.id);
+            return {
+              id: n.id,
+              title: n.title,
+              date: n.createdAt ? new Date(n.createdAt).toLocaleDateString("fr-FR") : "",
+              text: n.content,
+              seenCount: Number(n.seenCount || 0),
+              seenUsers: Array.isArray(n.seenUsers) ? n.seenUsers : []
+            };
+          });
+          saveSeenIds();
+          saveData();
         }
-      } catch {}
+        setStatus("actusStatus", "");
+      } catch {
+        setStatus("actusStatus", "⚠️ Impossible de synchroniser les actus avec le serveur.");
+      }
       renderActus();
     }
 
@@ -1035,39 +1167,32 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "same-origin",
-          body: JSON.stringify({ title, content: text })
+          body: JSON.stringify({ title, date, content: text })
         });
-        if (res.ok) {
-          await loadNewsFromServer();
-        } else {
-          data.actus.unshift({
-            id: String(Date.now()),
-            title,
-            date,
-            text,
-            seenCount: 0,
-            seenUsers: []
-          });
-          saveData();
-          renderActus();
-        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await loadNewsFromServer();
+        setStatus("actusStatus", "✅ Actu publiée.", true);
+        titleInput.value = "";
+        dateInput.value = "";
+        textInput.value = "";
       } catch {
-        data.actus.unshift({
-          id: String(Date.now()),
-          title,
-          date,
-          text,
-          seenCount: 0,
-          seenUsers: []
-        });
-        saveData();
-        renderActus();
+        setStatus("actusStatus", "❌ Publication impossible (vérifie tes droits / serveur).");
       }
-
-      titleInput.value = "";
-      dateInput.value = "";
-      textInput.value = "";
     });
+
+    async function deleteNews(id) {
+      try {
+        const res = await fetch(`/api/news/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+          credentials: "same-origin"
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (selectedArchiveActuId === id) selectedArchiveActuId = null;
+        await loadNewsFromServer();
+      } catch {
+        setStatus("actusStatus", "❌ Suppression impossible.");
+      }
+    }
 
     async function markSeen(id) {
       if (seenNewsIds.includes(id)) return;
@@ -1092,449 +1217,318 @@
           method: "POST",
           credentials: "same-origin"
         });
-        if (res.ok) {
-          const json = await res.json();
-          if (localItem) {
-            localItem.seenCount = Number(json.seenCount ?? localItem.seenCount);
-            if (Array.isArray(json.seenUsers)) localItem.seenUsers = json.seenUsers;
-            saveData();
-            renderActus();
-          }
-        }
+        if (res.ok) await loadNewsFromServer();
       } catch {}
     }
 
-    async function deleteActu(id) {
-      if (selectedArchiveActuId === id) selectedArchiveActuId = null;
-      data.actus = data.actus.filter((a) => a.id !== id);
-      saveData();
-      renderActus();
+    function renderActuMeta(item) {
+      const seen = seenNewsIds.includes(item.id);
+      const count = Number(item.seenCount || 0);
+      const users = Array.isArray(item.seenUsers) && item.seenUsers.length
+        ? `<div class="seen-list">Vu par : ${esc(item.seenUsers.join(", "))}</div>`
+        : "";
+      const delBtn = authState.canManageNews
+        ? `<button class="del-btn" type="button" onclick="event.stopPropagation(); deleteNews('${esc(item.id)}')">Supprimer</button>`
+        : "";
 
-      try {
-        await fetch(`/api/news/${encodeURIComponent(id)}`, {
-          method: "DELETE",
-          credentials: "same-origin"
-        });
-      } catch {}
-    }
-
-    function openArchiveActu(id) {
-      selectedArchiveActuId = selectedArchiveActuId === id ? null : id;
-      renderActus();
-    }
-
-    async function loadRosterFromServer(rosterKey) {
-      const isTry = rosterKey === "try";
-      const canAccess = isTry ? authState.canAccessTry : authState.canAccessTryGc;
-      if (!canAccess) return;
-
-      try {
-        const res = await fetch(`/api/rosters/${encodeURIComponent(rosterKey)}`, {
-          credentials: "same-origin"
-        });
-        if (res.ok) {
-          const json = await res.json();
-          if (Array.isArray(json.members)) {
-            // Source de vérité = serveur (garde le pseudo et applique le reset hebdomadaire des cases)
-            data.rosters[rosterKey] = json.members.map((m) => ({
-              ...m,
-              slots: m.slots && typeof m.slots === "object" ? m.slots : {}
-            }));
-            saveData();
-          }
-        }
-      } catch {}
-      renderRosterSection(rosterKey);
-    }
-
-    async function refreshAuth() {
-      try {
-        const res = await fetch("/api/me", { credentials: "same-origin" });
-        if (res.ok) {
-          const info = await res.json();
-          authState = {
-            loggedIn: Boolean(info.loggedIn),
-            userId: info.userId || null,
-            username: info.username || null,
-            avatar: info.avatar || null,
-            isFounder: Boolean(info.isFounder),
-            hasTryRole: Boolean(info.hasTryRole),
-            hasTryGcRole: Boolean(info.hasTryGcRole),
-            canAccessTry: Boolean(info.canAccessTry || info.isFounder || info.hasTryRole),
-            canAccessTryGc: Boolean(info.canAccessTryGc || info.isFounder || info.hasTryGcRole),
-            canManageRules: Boolean(info.canManageRules ?? info.isFounder),
-            canManageNews: Boolean(info.canManageNews ?? info.isFounder)
-          };
-        }
-      } catch {}
-      renderAuth();
-      renderAll();
-      await Promise.all([
-        loadNewsFromServer(),
-        loadRosterFromServer("try"),
-        loadRosterFromServer("try-gc")
-      ]);
-    }
-
-    function renderAuth() {
-      const guestActions = document.getElementById("guestActions");
-      const userProfile = document.getElementById("userProfile");
-      const userName = document.getElementById("userName");
-      const avatarWrap = document.getElementById("userAvatarWrap");
-      const founderBadge = document.getElementById("founderBadge");
-
-      if (authState.loggedIn && authState.username) {
-        guestActions.style.display = "none";
-        userProfile.classList.add("visible");
-        userName.textContent = authState.username;
-        founderBadge.style.display = authState.isFounder ? "inline-flex" : "none";
-
-        if (authState.avatar) {
-          avatarWrap.innerHTML = `<img src="${esc(authState.avatar)}" alt="${esc(authState.username)}" class="profile-avatar" />`;
-        } else {
-          avatarWrap.textContent = authState.username.slice(0, 1).toUpperCase();
-        }
-      } else {
-        guestActions.style.display = "flex";
-        userProfile.classList.remove("visible");
-        founderBadge.style.display = "none";
-      }
-
-      document.getElementById("actusForm").style.display = authState.canManageNews ? "grid" : "none";
-      document.getElementById("rulesForm").style.display = authState.canManageRules ? "grid" : "none";
-
-      document.getElementById("lock-try").style.display = authState.canAccessTry ? "none" : "grid";
-      document.getElementById("content-try").style.display = authState.canAccessTry ? "block" : "none";
-
-      document.getElementById("lock-try-gc").style.display = authState.canAccessTryGc ? "none" : "grid";
-      document.getElementById("content-try-gc").style.display = authState.canAccessTryGc ? "block" : "none";
-
-      document.getElementById("tryAllBtn").style.display = authState.isFounder ? "inline-flex" : "none";
-      document.getElementById("tryGcAllBtn").style.display = authState.isFounder ? "inline-flex" : "none";
-      document.getElementById("tryResetBtn").style.display = authState.isFounder ? "inline-flex" : "none";
-      document.getElementById("tryGcResetBtn").style.display = authState.isFounder ? "inline-flex" : "none";
-    }
-
-    function renderRules() {
-      const isTeam = activeRulesTab === "team";
-      const currentContent = isTeam ? teamRulesText : rulesText;
-      document.getElementById("rulesDisplay").textContent = currentContent;
-      document.getElementById("rulesTextarea").value = currentContent;
-      document.getElementById("rulesEditLabel").textContent = isTeam
-        ? "Modifier le règlement team"
-        : "Modifier le règlement";
-      document.getElementById("rulesSaveBtn").textContent = isTeam
-        ? "Enregistrer le règlement team"
-        : "Enregistrer le règlement";
-    }
-
-    function renderActuCardContent(a, isFeatured = false) {
-      const isDone = seenNewsIds.includes(a.id);
-      const seenNames = Array.isArray(a.seenUsers) ? a.seenUsers : [];
       return `
-        ${a.date ? `<p class="muted">${esc(a.date)}</p>` : ""}
-        <h3>${esc(a.title)}</h3>
-        <p class="muted" style="margin-top: 6px;">${esc(a.text)}</p>
         <div class="card-footer">
-          <button
-            class="btn-seen"
-            type="button"
-            ${isDone ? "disabled" : `onclick="markSeen('${esc(a.id)}')"`}
-          >
-            ${isDone ? "✅ Vu" : "👍 Vu"} (${Number(a.seenCount || 0)})
-          </button>
-          ${authState.canManageNews ? `<button class="del-btn" type="button" onclick="deleteActu('${esc(a.id)}')">Supprimer</button>` : ""}
-        </div>
-        ${authState.isFounder ? `
-          <div class="seen-list">
-            <strong>Ont cliqué sur Vu :</strong> ${seenNames.length ? seenNames.map((n) => esc(n)).join(", ") : "personne pour l'instant"}
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button class="btn-seen" type="button" ${seen ? "disabled" : ""} onclick="event.stopPropagation(); markSeen('${esc(item.id)}')">
+              ${seen ? "✓ Vu" : "Marquer comme vu"}
+            </button>
+            <span class="muted">${count} vue${count > 1 ? "s" : ""}</span>
           </div>
-        ` : ""}
+          ${delBtn}
+        </div>
+        ${users}
       `;
     }
 
     function renderActus() {
-      const el = document.getElementById("actusList");
+      const container = document.getElementById("actusList");
       if (!data.actus.length) {
-        el.innerHTML = `<p class="muted">Aucune actu pour le moment.</p>`;
+        container.innerHTML = `<div class="featured-actu"><p class="muted">Aucune actu pour le moment.</p></div>`;
         return;
       }
 
-      const [latest, ...older] = data.actus;
+      const [featured, ...archive] = data.actus;
       let html = `
-        <div class="featured-actu">
-          <span class="featured-badge">⭐ Dernière actu</span>
-          ${renderActuCardContent(latest, true)}
-        </div>
+        <article class="featured-actu">
+          <span class="featured-badge">À la une</span>
+          <div class="muted">${esc(featured.date || "")}</div>
+          <h3>${esc(featured.title)}</h3>
+          <p>${esc(featured.text)}</p>
+          ${renderActuMeta(featured)}
+        </article>
       `;
 
-      if (older.length > 0) {
-        const openedActu = older.find((item) => item.id === selectedArchiveActuId) || null;
-        html += `
-          <div>
-            <h3 class="archive-section-title">Autres annonces (${older.length}) — clique sur un carré pour lire</h3>
-            <div class="archive-grid">
-              ${older.map((item) => {
-                const isOpen = openedActu && openedActu.id === item.id;
-                return `
-                  <div class="square-actu-card ${isOpen ? "open" : ""}" onclick="openArchiveActu('${esc(item.id)}')">
-                    <div>
-                      ${item.date ? `<span class="muted" style="font-size: 0.78rem;">${esc(item.date)}</span>` : ""}
-                      <div class="square-title">${esc(item.title)}</div>
-                    </div>
-                    <div class="square-cta">${isOpen ? "Fermer ↑" : "Ouvrir l'annonce →"}</div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-
-        if (openedActu) {
+      if (archive.length) {
+        html += `<div><h3 class="archive-section-title">Anciennes annonces</h3><div class="archive-grid">`;
+        for (const item of archive) {
+          const isOpen = selectedArchiveActuId === item.id;
           html += `
-            <div class="selected-actu-box" id="openedActuDetail">
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px;">
-                <span class="featured-badge" style="margin-bottom: 0;">📌 Annonce sélectionnée</span>
-                <button class="btn-secondary" type="button" style="padding: 5px 11px; font-size: 0.82rem;" onclick="openArchiveActu('${esc(openedActu.id)}')">
-                  Fermer
-                </button>
+            <div class="square-actu-card ${isOpen ? "open" : ""}" onclick="selectedArchiveActuId = '${esc(item.id)}'; renderActus();">
+              <div>
+                <div class="muted" style="font-size:0.8rem;">${esc(item.date || "")}</div>
+                <div class="square-title">${esc(item.title)}</div>
               </div>
-              ${renderActuCardContent(openedActu, false)}
+              <div class="square-cta">${isOpen ? "Ouverte" : "Lire"} →</div>
             </div>
+          `;
+        }
+        html += `</div></div>`;
+
+        const selected = archive.find((a) => a.id === selectedArchiveActuId);
+        if (selected) {
+          html += `
+            <article class="selected-actu-box">
+              <div class="muted">${esc(selected.date || "")}</div>
+              <h3>${esc(selected.title)}</h3>
+              <p style="margin-top:8px;">${esc(selected.text)}</p>
+              ${renderActuMeta(selected)}
+            </article>
           `;
         }
       }
 
-      el.innerHTML = html;
+      container.innerHTML = html;
     }
 
-    function slotLabel(state) {
-      if (state === "present") return "Présent";
-      if (state === "absent") return "Absent";
-      if (state === "maybe") return "Pas sûr";
-      return "—";
+    /* --- ROSTERS --- */
+    function makeEmptySchedule() {
+      const grid = {};
+      for (const d of DAYS) {
+        grid[d] = {};
+        for (const s of SLOTS) grid[d][s] = "none";
+      }
+      return grid;
     }
 
-    function renderMemberTable(rosterKey, member, canEditThisMember) {
-      const weekDays = getCurrentWeekDates();
-      const slots = member.slots || {};
+    function normalizeRosterMembers(list) {
+      const weekKey = getWeekKey();
+      return (Array.isArray(list) ? list : []).map((m) => {
+        const sameWeek = m.weekKey === weekKey;
+        return {
+          id: m.id || String(Date.now() + Math.random()),
+          userId: m.userId || null,
+          pseudo: m.pseudo || "Membre",
+          info: m.info || "",
+          weekKey,
+          schedule: sameWeek && m.schedule ? m.schedule : makeEmptySchedule()
+        };
+      });
+    }
+
+    async function loadRosterFromServer(type) {
+      const statusId = type === "try-gc" ? "tryGcStatus" : "tryStatus";
+      try {
+        const res = await fetch(`/api/rosters/${encodeURIComponent(type)}?week=${encodeURIComponent(getWeekKey())}`, {
+          credentials: "same-origin"
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        data.rosters[type] = normalizeRosterMembers(json.members || json.roster || []);
+        saveData();
+        setStatus(statusId, "");
+      } catch {
+        data.rosters[type] = normalizeRosterMembers(data.rosters[type]);
+        setStatus(statusId, "⚠️ Serveur roster injoignable : copie locale affichée.");
+      }
+      renderRoster(type);
+    }
+
+    async function saveRosterToServer(type) {
+      const statusId = type === "try-gc" ? "tryGcStatus" : "tryStatus";
+      saveData();
+      try {
+        const res = await fetch(`/api/rosters/${encodeURIComponent(type)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            weekKey: getWeekKey(),
+            members: data.rosters[type]
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setStatus(statusId, "✅ Planning synchronisé.", true);
+      } catch {
+        setStatus(statusId, "❌ Échec de synchronisation serveur (conservé en local).");
+      }
+    }
+
+    function toggleAllView(type) {
+      showAllMode[type] = !showAllMode[type];
+      renderRoster(type);
+    }
+
+    async function resetRosterSlotsNow(type) {
+      const weekKey = getWeekKey();
+      data.rosters[type] = (data.rosters[type] || []).map((m) => ({
+        ...m,
+        weekKey,
+        schedule: makeEmptySchedule()
+      }));
+      renderRoster(type);
+      await saveRosterToServer(type);
+    }
+
+    function cycleSlot(type, memberId, day, slot) {
+      const members = data.rosters[type] || [];
+      const member = members.find((m) => m.id === memberId);
+      if (!member) return;
+
+      const canEdit = authState.isFounder || (authState.userId && member.userId === authState.userId);
+      if (!canEdit) return;
+
+      member.schedule = member.schedule || makeEmptySchedule();
+      member.schedule[day] = member.schedule[day] || {};
+      const current = member.schedule[day][slot] || "none";
+      const next = STATES[(STATES.indexOf(current) + 1) % STATES.length];
+      member.schedule[day][slot] = next;
+      member.weekKey = getWeekKey();
+
+      renderRoster(type);
+      saveRosterToServer(type);
+    }
+
+    async function removeMember(type, memberId) {
+      data.rosters[type] = (data.rosters[type] || []).filter((m) => m.id !== memberId);
+      renderRoster(type);
+      await saveRosterToServer(type);
+    }
+
+    function renderMemberTable(type, member) {
+      const week = getCurrentWeekDates();
+      const canEdit = authState.isFounder || (authState.userId && member.userId === authState.userId);
+      const canDelete = authState.isFounder || (authState.userId && member.userId === authState.userId);
+
+      const headers = week
+        .map((w) => `<th>${esc(w.dayName)}<span class="day-date">${esc(w.dateLabel)}</span></th>`)
+        .join("");
+
+      const rows = SLOTS.map((slot) => {
+        const cells = DAYS.map((day) => {
+          const st = member.schedule?.[day]?.[slot] || "none";
+          const label = st === "present" ? "✓" : st === "absent" ? "✕" : st === "maybe" ? "?" : "·";
+          return `
+            <td>
+              <button
+                class="slot-btn st-${st}"
+                type="button"
+                ${canEdit ? "" : "disabled"}
+                onclick="cycleSlot('${esc(type)}', '${esc(member.id)}', '${esc(day)}', '${esc(slot)}')"
+              >${label}</button>
+            </td>
+          `;
+        }).join("");
+        return `<tr><th>${esc(slot)}</th>${cells}</tr>`;
+      }).join("");
+
       return `
         <div class="member-block">
           <div class="member-head">
             <div>
               <strong>${esc(member.pseudo)}</strong>
-              ${member.info ? `<span class="muted"> · ${esc(member.info)}</span>` : ""}
+              ${member.info ? `<span class="muted"> — ${esc(member.info)}</span>` : ""}
             </div>
-            ${authState.isFounder ? `<button class="del-btn" type="button" onclick="removeRosterMember('${rosterKey}', '${esc(member.id)}')">Supprimer</button>` : ""}
+            ${canDelete ? `<button class="del-btn" type="button" onclick="removeMember('${esc(type)}', '${esc(member.id)}')">Retirer</button>` : ""}
           </div>
-          <div class="schedule-wrap" style="margin-top: 0; padding: 8px;">
+          <div class="schedule-wrap" style="margin-top:0;">
             <table class="schedule-table">
-              <thead>
-                <tr>
-                  <th>Créneau</th>
-                  ${weekDays.map((d) => `<th>${d.dayName}<span class="day-date">${d.dateLabel}</span></th>`).join("")}
-                </tr>
-              </thead>
-              <tbody>
-                ${SLOTS.map((slot) => `
-                  <tr>
-                    <th>${slot}</th>
-                    ${weekDays.map((d) => {
-                      const slotKey = `${d.dayName}__${slot}`;
-                      const st = slots[slotKey] || "none";
-                      const cls = st !== "none" ? `st-${st}` : "";
-                      return `
-                        <td>
-                          <button
-                            class="slot-btn ${cls}"
-                            type="button"
-                            ${canEditThisMember ? `onclick="cycleSlot('${rosterKey}', '${esc(member.id)}', '${esc(slotKey)}')"` : "disabled"}
-                          >
-                            ${slotLabel(st)}
-                          </button>
-                        </td>
-                      `;
-                    }).join("")}
-                  </tr>
-                `).join("")}
-              </tbody>
+              <thead><tr><th>Créneau</th>${headers}</tr></thead>
+              <tbody>${rows}</tbody>
             </table>
           </div>
         </div>
       `;
     }
 
-    function renderRosterSection(rosterKey) {
-      const isTry = rosterKey === "try";
-      const canAccess = isTry ? authState.canAccessTry : authState.canAccessTryGc;
-      if (!canAccess) return;
+    function renderRoster(type) {
+      const isGc = type === "try-gc";
+      const formEl = document.getElementById(isGc ? "tryGcAddForm" : "tryAddForm");
+      const alreadyEl = document.getElementById(isGc ? "tryGcAlreadyMsg" : "tryAlreadyMsg");
+      const resetBtn = document.getElementById(isGc ? "tryGcResetBtn" : "tryResetBtn");
+      const allBtn = document.getElementById(isGc ? "tryGcAllBtn" : "tryAllBtn");
+      const container = document.getElementById(isGc ? "tryGcScheduleContainer" : "tryScheduleContainer");
 
-      const list = data.rosters[rosterKey] || [];
-      const formEl = document.getElementById(isTry ? "tryAddForm" : "tryGcAddForm");
-      const alreadyMsgEl = document.getElementById(isTry ? "tryAlreadyMsg" : "tryGcAlreadyMsg");
-      const containerEl = document.getElementById(isTry ? "tryScheduleContainer" : "tryGcScheduleContainer");
-      const allBtnEl = document.getElementById(isTry ? "tryAllBtn" : "tryGcAllBtn");
+      const members = normalizeRosterMembers(data.rosters[type] || []);
+      data.rosters[type] = members;
 
-      const ownMember = authState.userId
-        ? list.find((m) => m.ownerId === authState.userId)
-        : null;
+      const alreadyIn = authState.userId && members.some((m) => m.userId === authState.userId);
+      if (formEl) formEl.style.display = alreadyIn ? "none" : "grid";
+      if (alreadyEl) alreadyEl.style.display = alreadyIn ? "block" : "none";
 
-      if (formEl) {
-        formEl.style.display = ownMember && !authState.isFounder ? "none" : "grid";
-      }
-      if (alreadyMsgEl) {
-        alreadyMsgEl.style.display = ownMember ? "block" : "none";
-      }
-      if (allBtnEl && authState.isFounder) {
-        allBtnEl.textContent = showAllMode[rosterKey]
-          ? "Voir uniquement mon planning"
-          : "Voir le planning de tout le monde";
+      if (resetBtn) resetBtn.style.display = authState.isFounder ? "inline-flex" : "none";
+      if (allBtn) {
+        allBtn.style.display = authState.isFounder ? "inline-flex" : "none";
+        allBtn.textContent = showAllMode[type] ? "Voir uniquement mon planning" : "Voir le planning de tout le monde";
       }
 
-      const visibleMembers =
-        authState.isFounder && showAllMode[rosterKey]
-          ? list
-          : ownMember
-          ? [ownMember]
-          : authState.isFounder
-          ? list
-          : [];
+      const visibleMembers = authState.isFounder && showAllMode[type]
+        ? members
+        : members.filter((m) => authState.userId && m.userId === authState.userId);
 
       if (!visibleMembers.length) {
-        containerEl.innerHTML = `<p class="muted" style="margin-top: 14px;">Ajoute ton pseudo ci-dessus pour afficher ton planning (ton pseudo restera enregistré chaque semaine).</p>`;
+        container.innerHTML = `<div class="member-block"><p class="muted">Aucun planning affiché pour le moment.</p></div>`;
         return;
       }
 
-      containerEl.innerHTML = visibleMembers
-        .map((m) => {
-          const canEdit = Boolean(
-            authState.isFounder || (authState.userId && m.ownerId === authState.userId)
-          );
-          return renderMemberTable(rosterKey, m, canEdit);
-        })
-        .join("");
+      container.innerHTML = visibleMembers.map((m) => renderMemberTable(type, m)).join("");
     }
 
-    async function handleAddRosterMember(e, rosterKey) {
-      e.preventDefault();
-      const isTry = rosterKey === "try";
-      const pseudoInput = document.getElementById(isTry ? "tryPseudo" : "tryGcPseudo");
-      const infoInput = document.getElementById(isTry ? "tryInfo" : "tryGcInfo");
-      const pseudo = pseudoInput.value.trim();
-      const info = infoInput.value.trim();
-      if (!pseudo) return;
+    function bindAddForm(formId, pseudoId, infoId, type) {
+      document.getElementById(formId).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const pseudoInput = document.getElementById(pseudoId);
+        const infoInput = document.getElementById(infoId);
+        const pseudo = pseudoInput.value.trim();
+        const info = infoInput.value.trim();
+        if (!pseudo || !authState.userId) return;
 
-      try {
-        const res = await fetch(`/api/rosters/${encodeURIComponent(rosterKey)}/join`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "same-origin",
-          body: JSON.stringify({ pseudo, info })
+        const existing = (data.rosters[type] || []).some((m) => m.userId === authState.userId);
+        if (existing) return;
+
+        data.rosters[type].push({
+          id: `${authState.userId}-${Date.now()}`,
+          userId: authState.userId,
+          pseudo,
+          info,
+          weekKey: getWeekKey(),
+          schedule: makeEmptySchedule()
         });
-        if (res.ok) {
-          const json = await res.json();
-          if (Array.isArray(json.members)) {
-            data.rosters[rosterKey] = json.members;
-            saveData();
-          }
-          pseudoInput.value = "";
-          infoInput.value = "";
-          renderRosterSection(rosterKey);
-        } else {
-          const err = await res.json().catch(() => ({}));
-          alert(err.error || "Impossible d'ajouter ce pseudo.");
-        }
-      } catch {
-        alert("Erreur réseau lors de l'ajout.");
-      }
+
+        pseudoInput.value = "";
+        infoInput.value = "";
+        renderRoster(type);
+        await saveRosterToServer(type);
+      });
     }
 
-    document.getElementById("tryAddForm").addEventListener("submit", (e) => handleAddRosterMember(e, "try"));
-    document.getElementById("tryGcAddForm").addEventListener("submit", (e) => handleAddRosterMember(e, "try-gc"));
-
-    async function cycleSlot(rosterKey, memberId, slotKey) {
-      const list = data.rosters[rosterKey] || [];
-      const member = list.find((m) => m.id === memberId);
-      if (!member) return;
-
-      member.slots = member.slots || {};
-      const current = member.slots[slotKey] || "none";
-      const idx = STATES.indexOf(current);
-      const next = STATES[(idx + 1) % STATES.length];
-
-      if (next === "none") {
-        delete member.slots[slotKey];
-      } else {
-        member.slots[slotKey] = next;
-      }
-      saveData();
-      renderRosterSection(rosterKey);
-
-      try {
-        const res = await fetch(`/api/rosters/${encodeURIComponent(rosterKey)}/slot`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "same-origin",
-          body: JSON.stringify({ memberId, slotKey, state: next })
-        });
-        if (res.ok) {
-          const json = await res.json();
-          if (Array.isArray(json.members)) {
-            data.rosters[rosterKey] = json.members;
-            saveData();
-            renderRosterSection(rosterKey);
-          }
-        }
-      } catch {}
-    }
-
-    async function resetRosterSlotsNow(rosterKey) {
-      if (!authState.isFounder) return;
-      data.rosters[rosterKey] = (data.rosters[rosterKey] || []).map((m) => ({
-        ...m,
-        slots: {}
-      }));
-      saveData();
-      renderRosterSection(rosterKey);
-
-      try {
-        await fetch(`/api/rosters/${encodeURIComponent(rosterKey)}/reset-slots`, {
-          method: "POST",
-          credentials: "same-origin"
-        });
-      } catch {}
-    }
-
-    async function removeRosterMember(rosterKey, memberId) {
-      if (!authState.isFounder) return;
-      data.rosters[rosterKey] = (data.rosters[rosterKey] || []).filter((m) => m.id !== memberId);
-      saveData();
-      renderRosterSection(rosterKey);
-
-      try {
-        await fetch(`/api/rosters/${encodeURIComponent(rosterKey)}/${encodeURIComponent(memberId)}`, {
-          method: "DELETE",
-          credentials: "same-origin"
-        });
-      } catch {}
-    }
-
-    function toggleAllView(rosterKey) {
-      showAllMode[rosterKey] = !showAllMode[rosterKey];
-      renderRosterSection(rosterKey);
-    }
+    bindAddForm("tryAddForm", "tryPseudo", "tryInfo", "try");
+    bindAddForm("tryGcAddForm", "tryGcPseudo", "tryGcInfo", "try-gc");
 
     function renderAll() {
       updateWeekBadges();
       renderRules();
       renderActus();
-      renderRosterSection("try");
-      renderRosterSection("try-gc");
+      renderRoster("try");
+      renderRoster("try-gc");
     }
 
-    renderAll();
-    loadRulesFromServer();
-    refreshAuth();
+    (async function init() {
+      loadRulesBackup();
+      renderAll();
+      await loadSession();
+      await Promise.all([
+        loadRulesFromServer(),
+        loadNewsFromServer(),
+        authState.canAccessTry ? loadRosterFromServer("try") : Promise.resolve(),
+        authState.canAccessTryGc ? loadRosterFromServer("try-gc") : Promise.resolve()
+      ]);
+      renderAll();
+    })();
   </script>
 </body>
 </html>
