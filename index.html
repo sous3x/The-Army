@@ -42,7 +42,7 @@
       background:
         radial-gradient(circle at 12% 14%, rgba(244, 114, 182, 0.42), transparent 46%),
         radial-gradient(circle at 86% 18%, rgba(96, 165, 250, 0.42), transparent 46%),
-        radial-gradient(circle at 52% 88%, rgba(139, 92, 246, 0.45), transparent 52%),
+        radial-gradient(circle at 52% 88%, rgba(139, 92, 46, 0.45), transparent 52%),
         linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 52%, var(--bg-3) 100%);
       color: var(--text);
       line-height: 1.55;
@@ -166,6 +166,11 @@
       transform: translateY(0) scale(0.98);
     }
 
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
     .btn-discord {
       background: var(--discord);
       box-shadow: 0 8px 20px rgba(88, 101, 242, 0.3);
@@ -202,11 +207,6 @@
       border: 1px solid rgba(52, 211, 153, 0.4);
       padding: 7px 13px;
       font-size: 0.86rem;
-    }
-
-    .btn-seen:disabled {
-      opacity: 0.72;
-      cursor: default;
     }
 
     .status-note {
@@ -497,6 +497,12 @@
       color: #dbeafe;
     }
 
+    .frozen-badge {
+      background: rgba(251, 191, 36, 0.22);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fef3c7;
+    }
+
     .legend {
       display: flex;
       flex-wrap: wrap;
@@ -693,7 +699,7 @@
     <!-- ROSTER TRY -->
     <section class="panel" id="panel-try">
       <h2>Roster Try</h2>
-      <p class="muted">Planning commun du roster <strong>Try</strong> — ton pseudo reste enregistré, les cases se réinitialisent chaque semaine.</p>
+      <p class="muted">Planning commun du roster <strong>Try</strong> — les plannings non figés se réinitialisent chaque lundi à 00:00.</p>
 
       <div class="lock-box" id="lock-try">
         <h3>Accès réservé — Rôle Try requis</h3>
@@ -720,8 +726,8 @@
         <div class="roster-toolbar">
           <span class="week-badge" id="tryWeekBadge">📅 Semaine</span>
           <div class="roster-actions-right">
-            <button class="btn-warn" id="tryResetBtn" type="button" style="display: none;" onclick="resetRosterSlotsNow('try')">
-              Réinitialiser toutes les cases maintenant
+            <button class="btn-warn" id="tryResetBtn" type="button" style="display: none;" onclick="resetRosterSlotsNow('try', false)">
+              Réinitialiser les cases (hors figés)
             </button>
             <button class="btn-secondary" id="tryAllBtn" type="button" style="display: none;" onclick="toggleAllView('try')">
               Voir le planning de tout le monde
@@ -744,7 +750,7 @@
     <!-- ROSTER TRY GC -->
     <section class="panel" id="panel-try-gc">
       <h2>Roster Try GC</h2>
-      <p class="muted">Planning commun du roster <strong>Try GC</strong> — ton pseudo reste enregistré, les cases se réinitialisent chaque semaine.</p>
+      <p class="muted">Planning commun du roster <strong>Try GC</strong> — les plannings non figés se réinitialisent chaque lundi à 00:00.</p>
 
       <div class="lock-box" id="lock-try-gc">
         <h3>Accès réservé — Rôle Try GC requis</h3>
@@ -771,8 +777,8 @@
         <div class="roster-toolbar">
           <span class="week-badge" id="tryGcWeekBadge">📅 Semaine</span>
           <div class="roster-actions-right">
-            <button class="btn-warn" id="tryGcResetBtn" type="button" style="display: none;" onclick="resetRosterSlotsNow('try-gc')">
-              Réinitialiser toutes les cases maintenant
+            <button class="btn-warn" id="tryGcResetBtn" type="button" style="display: none;" onclick="resetRosterSlotsNow('try-gc', false)">
+              Réinitialiser les cases (hors figés)
             </button>
             <button class="btn-secondary" id="tryGcAllBtn" type="button" style="display: none;" onclick="toggleAllView('try-gc')">
               Voir le planning de tout le monde
@@ -810,14 +816,6 @@
       const dayOfWeek = refDate.getDay();
       const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
       return new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate() + diffToMonday);
-    }
-
-    function getWeekKey() {
-      const m = getMondayDate();
-      const yyyy = m.getFullYear();
-      const mm = String(m.getMonth() + 1).padStart(2, "0");
-      const dd = String(m.getDate()).padStart(2, "0");
-      return `${yyyy}-${mm}-${dd}`;
     }
 
     function getCurrentWeekDates() {
@@ -1296,39 +1294,26 @@
     }
 
     /* --- ROSTERS --- */
-    function makeEmptySchedule() {
-      const grid = {};
-      for (const d of DAYS) {
-        grid[d] = {};
-        for (const s of SLOTS) grid[d][s] = "none";
-      }
-      return grid;
-    }
-
     function normalizeRosterMembers(list) {
-      const weekKey = getWeekKey();
-      return (Array.isArray(list) ? list : []).map((m) => {
-        const sameWeek = m.weekKey === weekKey;
-        return {
-          id: m.id || String(Date.now() + Math.random()),
-          userId: m.userId || null,
-          pseudo: m.pseudo || "Membre",
-          info: m.info || "",
-          weekKey,
-          schedule: sameWeek && m.schedule ? m.schedule : makeEmptySchedule()
-        };
-      });
+      return (Array.isArray(list) ? list : []).map((m) => ({
+        id: m.id || String(Date.now() + Math.random()),
+        ownerId: m.ownerId || m.userId || null,
+        pseudo: m.pseudo || "Membre",
+        info: m.info || "",
+        frozen: Boolean(m.frozen),
+        slots: m.slots && typeof m.slots === "object" ? m.slots : {}
+      }));
     }
 
     async function loadRosterFromServer(type) {
       const statusId = type === "try-gc" ? "tryGcStatus" : "tryStatus";
       try {
-        const res = await fetch(`/api/rosters/${encodeURIComponent(type)}?week=${encodeURIComponent(getWeekKey())}`, {
+        const res = await fetch(`/api/rosters/${encodeURIComponent(type)}`, {
           credentials: "same-origin"
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
-        data.rosters[type] = normalizeRosterMembers(json.members || json.roster || []);
+        data.rosters[type] = normalizeRosterMembers(json.members || []);
         saveData();
         setStatus(statusId, "");
       } catch {
@@ -1338,71 +1323,120 @@
       renderRoster(type);
     }
 
-    async function saveRosterToServer(type) {
-      const statusId = type === "try-gc" ? "tryGcStatus" : "tryStatus";
-      saveData();
-      try {
-        const res = await fetch(`/api/rosters/${encodeURIComponent(type)}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          credentials: "same-origin",
-          body: JSON.stringify({
-            weekKey: getWeekKey(),
-            members: data.rosters[type]
-          })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        setStatus(statusId, "✅ Planning synchronisé.", true);
-      } catch {
-        setStatus(statusId, "❌ Échec de synchronisation serveur (conservé en local).");
-      }
-    }
-
     function toggleAllView(type) {
       showAllMode[type] = !showAllMode[type];
       renderRoster(type);
     }
 
-    async function resetRosterSlotsNow(type) {
-      const weekKey = getWeekKey();
-      data.rosters[type] = (data.rosters[type] || []).map((m) => ({
-        ...m,
-        weekKey,
-        schedule: makeEmptySchedule()
-      }));
-      renderRoster(type);
-      await saveRosterToServer(type);
+    async function resetRosterSlotsNow(type, forceAll = false) {
+      const statusId = type === "try-gc" ? "tryGcStatus" : "tryStatus";
+      try {
+        const res = await fetch(`/api/rosters/${encodeURIComponent(type)}/reset-slots`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ forceAll })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        data.rosters[type] = normalizeRosterMembers(json.members || []);
+        saveData();
+        renderRoster(type);
+        setStatus(statusId, "✅ Cases réinitialisées (les plannings figés ont été conservés).", true);
+      } catch {
+        setStatus(statusId, "❌ Réinitialisation impossible.");
+      }
     }
 
-    function cycleSlot(type, memberId, day, slot) {
+    async function cycleSlot(type, memberId, day, slot) {
+      const statusId = type === "try-gc" ? "tryGcStatus" : "tryStatus";
       const members = data.rosters[type] || [];
       const member = members.find((m) => m.id === memberId);
       if (!member) return;
 
-      const canEdit = authState.isFounder || (authState.userId && member.userId === authState.userId);
-      if (!canEdit) return;
+      const isOwner = authState.userId && member.ownerId === authState.userId;
+      if (!authState.isFounder && !isOwner) return;
+      if (member.frozen && !authState.isFounder) {
+        setStatus(statusId, "🔒 Ton planning est figé. Clique sur « Défiger mon planning » pour le modifier.");
+        return;
+      }
 
-      member.schedule = member.schedule || makeEmptySchedule();
-      member.schedule[day] = member.schedule[day] || {};
-      const current = member.schedule[day][slot] || "none";
+      const slotKey = `${day}_${slot}`;
+      const current = member.slots?.[slotKey] || "none";
       const next = STATES[(STATES.indexOf(current) + 1) % STATES.length];
-      member.schedule[day][slot] = next;
-      member.weekKey = getWeekKey();
 
-      renderRoster(type);
-      saveRosterToServer(type);
+      try {
+        const res = await fetch(`/api/rosters/${encodeURIComponent(type)}/slot`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ memberId, slotKey, state: next })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (Array.isArray(json.members)) {
+          data.rosters[type] = normalizeRosterMembers(json.members);
+          saveData();
+        }
+        renderRoster(type);
+        setStatus(statusId, "");
+      } catch {
+        setStatus(statusId, "❌ Impossible d'enregistrer la case sur le serveur.");
+      }
+    }
+
+    async function toggleFreeze(type, memberId, nextFrozen) {
+      const statusId = type === "try-gc" ? "tryGcStatus" : "tryStatus";
+      try {
+        const res = await fetch(`/api/rosters/${encodeURIComponent(type)}/freeze`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ memberId, frozen: nextFrozen })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (Array.isArray(json.members)) {
+          data.rosters[type] = normalizeRosterMembers(json.members);
+          saveData();
+        }
+        renderRoster(type);
+        setStatus(
+          statusId,
+          nextFrozen
+            ? "🔒 Planning figé : il restera identique jusqu'à ce que tu le défiges."
+            : "🔓 Planning défigé : tu peux le modifier et il sera réinitialisé chaque lundi.",
+          true
+        );
+      } catch {
+        setStatus(statusId, "❌ Impossible de changer l'état figé sur le serveur.");
+      }
     }
 
     async function removeMember(type, memberId) {
-      data.rosters[type] = (data.rosters[type] || []).filter((m) => m.id !== memberId);
-      renderRoster(type);
-      await saveRosterToServer(type);
+      const statusId = type === "try-gc" ? "tryGcStatus" : "tryStatus";
+      try {
+        const res = await fetch(`/api/rosters/${encodeURIComponent(type)}/${encodeURIComponent(memberId)}`, {
+          method: "DELETE",
+          credentials: "same-origin"
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        data.rosters[type] = normalizeRosterMembers(json.members || []);
+        saveData();
+        renderRoster(type);
+      } catch {
+        setStatus(statusId, "❌ Retrait impossible.");
+      }
     }
 
     function renderMemberTable(type, member) {
       const week = getCurrentWeekDates();
-      const canEdit = authState.isFounder || (authState.userId && member.userId === authState.userId);
-      const canDelete = authState.isFounder || (authState.userId && member.userId === authState.userId);
+      const isFrozen = Boolean(member.frozen);
+      const isOwner = authState.userId && member.ownerId === authState.userId;
+      const canToggleFreeze = authState.isFounder || isOwner;
+      const canEdit = (authState.isFounder || isOwner) && !isFrozen;
+      const canDelete = authState.isFounder;
 
       const headers = week
         .map((w) => `<th>${esc(w.dayName)}<span class="day-date">${esc(w.dateLabel)}</span></th>`)
@@ -1410,7 +1444,8 @@
 
       const rows = SLOTS.map((slot) => {
         const cells = DAYS.map((day) => {
-          const st = member.schedule?.[day]?.[slot] || "none";
+          const slotKey = `${day}_${slot}`;
+          const st = member.slots?.[slotKey] || "none";
           const label = st === "present" ? "✓" : st === "absent" ? "✕" : st === "maybe" ? "?" : "·";
           return `
             <td>
@@ -1426,14 +1461,28 @@
         return `<tr><th>${esc(slot)}</th>${cells}</tr>`;
       }).join("");
 
+      const freezeBtn = canToggleFreeze
+        ? `<button class="${isFrozen ? "btn-warn" : "btn-secondary"}" type="button" onclick="toggleFreeze('${esc(type)}', '${esc(member.id)}', ${!isFrozen})">
+            ${isFrozen ? "🔓 Défiger mon planning" : "🔒 Figer mon planning"}
+          </button>`
+        : "";
+
+      const frozenBadge = isFrozen
+        ? `<span class="week-badge frozen-badge">🔒 Figé</span>`
+        : "";
+
       return `
         <div class="member-block">
           <div class="member-head">
-            <div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
               <strong>${esc(member.pseudo)}</strong>
               ${member.info ? `<span class="muted"> — ${esc(member.info)}</span>` : ""}
+              ${frozenBadge}
             </div>
-            ${canDelete ? `<button class="del-btn" type="button" onclick="removeMember('${esc(type)}', '${esc(member.id)}')">Retirer</button>` : ""}
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              ${freezeBtn}
+              ${canDelete ? `<button class="del-btn" type="button" onclick="removeMember('${esc(type)}', '${esc(member.id)}')">Retirer</button>` : ""}
+            </div>
           </div>
           <div class="schedule-wrap" style="margin-top:0;">
             <table class="schedule-table">
@@ -1456,7 +1505,7 @@
       const members = normalizeRosterMembers(data.rosters[type] || []);
       data.rosters[type] = members;
 
-      const alreadyIn = authState.userId && members.some((m) => m.userId === authState.userId);
+      const alreadyIn = authState.userId && members.some((m) => m.ownerId === authState.userId);
       if (formEl) formEl.style.display = alreadyIn ? "none" : "grid";
       if (alreadyEl) alreadyEl.style.display = alreadyIn ? "block" : "none";
 
@@ -1468,7 +1517,7 @@
 
       const visibleMembers = authState.isFounder && showAllMode[type]
         ? members
-        : members.filter((m) => authState.userId && m.userId === authState.userId);
+        : members.filter((m) => authState.userId && m.ownerId === authState.userId);
 
       if (!visibleMembers.length) {
         container.innerHTML = `<div class="member-block"><p class="muted">Aucun planning affiché pour le moment.</p></div>`;
@@ -1481,28 +1530,31 @@
     function bindAddForm(formId, pseudoId, infoId, type) {
       document.getElementById(formId).addEventListener("submit", async (e) => {
         e.preventDefault();
+        const statusId = type === "try-gc" ? "tryGcStatus" : "tryStatus";
         const pseudoInput = document.getElementById(pseudoId);
         const infoInput = document.getElementById(infoId);
         const pseudo = pseudoInput.value.trim();
         const info = infoInput.value.trim();
         if (!pseudo || !authState.userId) return;
 
-        const existing = (data.rosters[type] || []).some((m) => m.userId === authState.userId);
-        if (existing) return;
-
-        data.rosters[type].push({
-          id: `${authState.userId}-${Date.now()}`,
-          userId: authState.userId,
-          pseudo,
-          info,
-          weekKey: getWeekKey(),
-          schedule: makeEmptySchedule()
-        });
-
-        pseudoInput.value = "";
-        infoInput.value = "";
-        renderRoster(type);
-        await saveRosterToServer(type);
+        try {
+          const res = await fetch(`/api/rosters/${encodeURIComponent(type)}/join`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ pseudo, info })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = await res.json();
+          data.rosters[type] = normalizeRosterMembers(json.members || []);
+          saveData();
+          pseudoInput.value = "";
+          infoInput.value = "";
+          renderRoster(type);
+          setStatus(statusId, "✅ Pseudo ajouté au planning.", true);
+        } catch {
+          setStatus(statusId, "❌ Impossible d'ajouter ton pseudo (déjà inscrit ou erreur serveur).");
+        }
       });
     }
 

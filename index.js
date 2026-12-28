@@ -59,6 +59,14 @@ const rostersStore = {
   "try-gc": []
 };
 
+function normalizeMember(m) {
+  return {
+    ...m,
+    frozen: Boolean(m?.frozen),
+    slots: m?.slots && typeof m.slots === "object" ? m.slots : {}
+  };
+}
+
 function applyParsedData(raw) {
   if (!raw || typeof raw !== "object") return;
   if (typeof raw.rulesContent === "string") {
@@ -76,10 +84,10 @@ function applyParsedData(raw) {
   }
   if (raw.rostersStore && typeof raw.rostersStore === "object") {
     rostersStore.try = Array.isArray(raw.rostersStore.try)
-      ? raw.rostersStore.try.map((m) => ({ ...m, slots: m.slots || {} }))
+      ? raw.rostersStore.try.map(normalizeMember)
       : [];
     rostersStore["try-gc"] = Array.isArray(raw.rostersStore["try-gc"])
-      ? raw.rostersStore["try-gc"].map((m) => ({ ...m, slots: m.slots || {} }))
+      ? raw.rostersStore["try-gc"].map(normalizeMember)
       : [];
   }
 }
@@ -127,14 +135,20 @@ function savePersistedData() {
   }
 }
 
-function resetRosterSlots(targetKey = null) {
+function resetRosterSlots(targetKey = null, forceAll = false) {
   const keys = targetKey ? [targetKey] : Object.keys(rostersStore);
   for (const key of keys) {
     if (!rostersStore[key]) continue;
-    rostersStore[key] = (rostersStore[key] || []).map((member) => ({
-      ...member,
-      slots: {}
-    }));
+    rostersStore[key] = (rostersStore[key] || []).map((member) => {
+      const normalized = normalizeMember(member);
+      if (normalized.frozen && !forceAll) {
+        return normalized;
+      }
+      return {
+        ...normalized,
+        slots: {}
+      };
+    });
   }
   savePersistedData();
 }
@@ -246,11 +260,11 @@ client.once("ready", async () => {
   cron.schedule(
     "0 0 * * 1",
     async () => {
-      resetRosterSlots();
+      resetRosterSlots(null, false);
       const logs = await getLogsChannel();
       if (logs) {
         logs
-          .send("🔄 **The Army** — Les cases des plannings (Try & Try GC) ont été réinitialisées (00:00).")
+          .send("🔄 **The Army** — Les cases des plannings non figés (Try & Try GC) ont été réinitialisées (00:00).")
           .catch(() => {});
       }
     },
@@ -667,6 +681,7 @@ app.post("/api/rosters/:key/join", async (req, res) => {
     ownerId: ctx.session.userId,
     pseudo: pseudo.slice(0, 40),
     info: info.slice(0, 60),
+    frozen: false,
     slots: {}
   };
   rostersStore[key].push(member);
@@ -700,6 +715,9 @@ app.post("/api/rosters/:key/slot", async (req, res) => {
   if (member.ownerId !== ctx.session.userId && !ctx.perms.isFounder) {
     return res.status(403).json({ error: "Tu ne peux modifier que ton propre planning." });
   }
+  if (member.frozen && !ctx.perms.isFounder) {
+    return res.status(403).json({ error: "Ton planning est figé. Défige-le pour le modifier." });
+  }
   if (typeof slotKey !== "string" || !allowedStates.includes(state)) {
     return res.status(400).json({ error: "État de case invalide." });
   }
@@ -719,12 +737,44 @@ app.post("/api/rosters/:key/slot", async (req, res) => {
   res.json({ ok: true, member, members });
 });
 
+app.post("/api/rosters/:key/freeze", async (req, res) => {
+  const key = req.params.key;
+  if (!rostersStore[key]) {
+    return res.status(404).json({ error: "Roster introuvable." });
+  }
+  const ctx = await getAuthedMemberContext(req, res);
+  if (!ctx) return;
+
+  if (!canAccessRosterKey(ctx.perms, key)) {
+    return res.status(403).json({ error: "Accès refusé à ce roster." });
+  }
+
+  const { memberId, frozen } = req.body || {};
+  const member = rostersStore[key].find((m) => m.id === memberId);
+  if (!member) {
+    return res.status(404).json({ error: "Joueur introuvable." });
+  }
+  if (member.ownerId !== ctx.session.userId && !ctx.perms.isFounder) {
+    return res.status(403).json({ error: "Tu ne peux figer que ton propre planning." });
+  }
+
+  member.frozen = Boolean(frozen);
+  savePersistedData();
+
+  const members = ctx.perms.isFounder
+    ? rostersStore[key]
+    : rostersStore[key].filter((m) => m.ownerId === ctx.session.userId);
+
+  res.json({ ok: true, member, members });
+});
+
 app.post("/api/rosters/:key/reset-slots", requireFounder, (req, res) => {
   const key = req.params.key;
   if (!rostersStore[key]) {
     return res.status(404).json({ error: "Roster introuvable." });
   }
-  resetRosterSlots(key);
+  const forceAll = Boolean(req.body?.forceAll);
+  resetRosterSlots(key, forceAll);
   res.json({ ok: true, members: rostersStore[key] });
 });
 
