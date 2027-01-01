@@ -23,6 +23,10 @@ if (!fs.existsSync(DATA_DIR)) {
 const DATA_FILE = path.join(DATA_DIR, "army-data.json");
 const BACKUP_FILE = path.join(DATA_DIR, "army-data.bak.json");
 
+if (!process.env.DATA_DIR) {
+  console.warn("⚠️ DATA_DIR non défini : stockage dans __dirname (risque de perte au redéploiement sur Render/Railway !)");
+}
+
 // IDs et noms de rôles Discord — The Army
 const GUILD_ID = process.env.DISCORD_GUILD_ID || "1531629081999708160";
 const LOGS_CHANNEL_ID = process.env.DISCORD_LOGS_CHANNEL_ID || "1567265471911297175";
@@ -44,6 +48,10 @@ const BOT_TOKEN = process.env.TOKEN || process.env.DISCORD_TOKEN;
 const CLIENT_ID = process.env.DISCORD_CLIENT_ID || "";
 const CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET || "";
 const REDIRECT_URI = process.env.DISCORD_REDIRECT_URI || "";
+
+if (!process.env.SESSION_SECRET) {
+  console.warn("⚠️ SESSION_SECRET non défini : les sessions seront déconnectées à chaque redémarrage.");
+}
 const SESSION_SECRET =
   process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
 
@@ -69,10 +77,10 @@ function normalizeMember(m) {
 
 function applyParsedData(raw) {
   if (!raw || typeof raw !== "object") return;
-  if (typeof raw.rulesContent === "string") {
+  if (typeof raw.rulesContent === "string" && raw.rulesContent.trim()) {
     rulesContent = raw.rulesContent;
   }
-  if (typeof raw.teamRulesContent === "string") {
+  if (typeof raw.teamRulesContent === "string" && raw.teamRulesContent.trim()) {
     teamRulesContent = raw.teamRulesContent;
   }
   if (Array.isArray(raw.newsItems)) {
@@ -96,14 +104,19 @@ function loadPersistedData() {
   for (const candidate of [DATA_FILE, BACKUP_FILE]) {
     try {
       if (!fs.existsSync(candidate)) continue;
-      const raw = JSON.parse(fs.readFileSync(candidate, "utf8"));
+      const content = fs.readFileSync(candidate, "utf8");
+      if (!content || !content.trim()) continue;
+      const raw = JSON.parse(content);
       applyParsedData(raw);
-      console.log(`📂 Données chargées depuis ${candidate}`);
+      console.log(
+        `📂 Données chargées depuis ${candidate} (actus: ${newsItems.length}, try: ${rostersStore.try.length}, try-gc: ${rostersStore["try-gc"].length})`
+      );
       return;
     } catch (err) {
       console.error(`Erreur lecture ${candidate} :`, err.message);
     }
   }
+  console.log(`ℹ️ Aucun fichier de données trouvé dans ${DATA_DIR}, valeurs par défaut utilisées.`);
 }
 
 function savePersistedData() {
@@ -121,10 +134,14 @@ function savePersistedData() {
 
   try {
     fs.writeFileSync(tmpFile, payload, "utf8");
+    // Sauvegarde l'ancien fichier sain avant de le remplacer
     if (fs.existsSync(DATA_FILE)) {
-      try {
-        fs.copyFileSync(DATA_FILE, BACKUP_FILE);
-      } catch {}
+      const existing = fs.readFileSync(DATA_FILE, "utf8");
+      if (existing && existing.trim()) {
+        try {
+          fs.copyFileSync(DATA_FILE, BACKUP_FILE);
+        } catch {}
+      }
     }
     fs.renameSync(tmpFile, DATA_FILE);
   } catch (err) {
@@ -536,8 +553,18 @@ app.put("/api/rules", requireFounder, (req, res) => {
     return res.status(400).json({ error: "Contenu du règlement invalide." });
   }
 
-  if (hasGeneral) rulesContent = req.body.content;
-  if (hasTeam) teamRulesContent = req.body.teamContent;
+  if (hasGeneral) {
+    if (!req.body.content.trim()) {
+      return res.status(400).json({ error: "Le règlement ne peut pas être vide." });
+    }
+    rulesContent = req.body.content;
+  }
+  if (hasTeam) {
+    if (!req.body.teamContent.trim()) {
+      return res.status(400).json({ error: "Le règlement team ne peut pas être vide." });
+    }
+    teamRulesContent = req.body.teamContent;
+  }
 
   savePersistedData();
   res.json({
@@ -884,7 +911,7 @@ app.post("/auth/logout", (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`🌐 Serveur démarré sur le port ${PORT}`);
+  console.log(`🌐 Serveur démarré sur le port ${PORT} (DATA_DIR=${DATA_DIR})`);
 });
 
 if (!BOT_TOKEN) {

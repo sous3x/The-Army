@@ -31,7 +31,7 @@
       --radius: 20px;
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -957,6 +957,14 @@
         .replace(/"/g, "&quot;");
     }
 
+    async function readErrorMessage(res, fallback) {
+      try {
+        const json = await res.json();
+        if (json?.error) return `${fallback} (${res.status} : ${json.error})`;
+      } catch {}
+      return `${fallback} (HTTP ${res.status})`;
+    }
+
     function loginDiscord() {
       window.location.href = "/auth/discord";
     }
@@ -1083,14 +1091,14 @@
       loadRulesBackup();
       try {
         const res = await fetch("/api/rules", { credentials: "same-origin" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(await readErrorMessage(res, "Erreur règlement"));
         const json = await res.json();
         if (typeof json.content === "string" && json.content.trim()) rulesText = json.content;
         if (typeof json.teamContent === "string" && json.teamContent.trim()) teamRulesText = json.teamContent;
         saveRulesBackup();
         setStatus("rulesStatus", "");
-      } catch {
-        setStatus("rulesStatus", "⚠️ Serveur injoignable : affichage de la copie locale.");
+      } catch (err) {
+        setStatus("rulesStatus", `⚠️ ${err.message || "Serveur injoignable"} : copie locale affichée.`);
       }
       renderRules();
     }
@@ -1108,7 +1116,7 @@
           credentials: "same-origin",
           body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(await readErrorMessage(res, "Échec d'enregistrement"));
         const json = await res.json();
         if (typeof json.content === "string") rulesText = json.content;
         if (typeof json.teamContent === "string") teamRulesText = json.teamContent;
@@ -1116,8 +1124,8 @@
         saveRulesBackup();
         renderRules();
         setStatus("rulesStatus", "✅ Règlement enregistré sur le serveur.", true);
-      } catch {
-        setStatus("rulesStatus", "❌ Échec de l'enregistrement serveur (vérifie ta connexion / droits).");
+      } catch (err) {
+        setStatus("rulesStatus", `❌ ${err.message || "Échec de l'enregistrement serveur"}.`);
       }
     });
 
@@ -1125,9 +1133,9 @@
     async function loadNewsFromServer() {
       try {
         const res = await fetch("/api/news", { credentials: "same-origin" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(await readErrorMessage(res, "Erreur actus"));
         const json = await res.json();
-        if (Array.isArray(json.news) && json.news.length > 0) {
+        if (Array.isArray(json.news)) {
           data.actus = json.news.map((n) => {
             if (n.alreadySeen && !seenNewsIds.includes(n.id)) seenNewsIds.push(n.id);
             return {
@@ -1143,8 +1151,8 @@
           saveData();
         }
         setStatus("actusStatus", "");
-      } catch {
-        setStatus("actusStatus", "⚠️ Impossible de synchroniser les actus avec le serveur.");
+      } catch (err) {
+        setStatus("actusStatus", `⚠️ ${err.message || "Impossible de synchroniser les actus"}.`);
       }
       renderActus();
     }
@@ -1167,14 +1175,14 @@
           credentials: "same-origin",
           body: JSON.stringify({ title, date, content: text })
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(await readErrorMessage(res, "Publication impossible"));
         await loadNewsFromServer();
         setStatus("actusStatus", "✅ Actu publiée.", true);
         titleInput.value = "";
         dateInput.value = "";
         textInput.value = "";
-      } catch {
-        setStatus("actusStatus", "❌ Publication impossible (vérifie tes droits / serveur).");
+      } catch (err) {
+        setStatus("actusStatus", `❌ ${err.message || "Publication impossible"}.`);
       }
     });
 
@@ -1184,11 +1192,11 @@
           method: "DELETE",
           credentials: "same-origin"
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(await readErrorMessage(res, "Suppression impossible"));
         if (selectedArchiveActuId === id) selectedArchiveActuId = null;
         await loadNewsFromServer();
-      } catch {
-        setStatus("actusStatus", "❌ Suppression impossible.");
+      } catch (err) {
+        setStatus("actusStatus", `❌ ${err.message || "Suppression impossible"}.`);
       }
     }
 
@@ -1311,14 +1319,14 @@
         const res = await fetch(`/api/rosters/${encodeURIComponent(type)}`, {
           credentials: "same-origin"
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(await readErrorMessage(res, "Erreur roster"));
         const json = await res.json();
         data.rosters[type] = normalizeRosterMembers(json.members || []);
         saveData();
         setStatus(statusId, "");
-      } catch {
+      } catch (err) {
         data.rosters[type] = normalizeRosterMembers(data.rosters[type]);
-        setStatus(statusId, "⚠️ Serveur roster injoignable : copie locale affichée.");
+        setStatus(statusId, `⚠️ ${err.message || "Serveur roster injoignable"} : copie locale affichée.`);
       }
       renderRoster(type);
     }
@@ -1337,14 +1345,14 @@
           credentials: "same-origin",
           body: JSON.stringify({ forceAll })
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(await readErrorMessage(res, "Réinitialisation impossible"));
         const json = await res.json();
         data.rosters[type] = normalizeRosterMembers(json.members || []);
         saveData();
         renderRoster(type);
         setStatus(statusId, "✅ Cases réinitialisées (les plannings figés ont été conservés).", true);
-      } catch {
-        setStatus(statusId, "❌ Réinitialisation impossible.");
+      } catch (err) {
+        setStatus(statusId, `❌ ${err.message || "Réinitialisation impossible"}.`);
       }
     }
 
@@ -1372,7 +1380,7 @@
           credentials: "same-origin",
           body: JSON.stringify({ memberId, slotKey, state: next })
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(await readErrorMessage(res, "Échec de synchronisation serveur"));
         const json = await res.json();
         if (Array.isArray(json.members)) {
           data.rosters[type] = normalizeRosterMembers(json.members);
@@ -1380,8 +1388,8 @@
         }
         renderRoster(type);
         setStatus(statusId, "");
-      } catch {
-        setStatus(statusId, "❌ Impossible d'enregistrer la case sur le serveur.");
+      } catch (err) {
+        setStatus(statusId, `❌ ${err.message || "Échec de synchronisation serveur"} (conservé en local).`);
       }
     }
 
@@ -1394,7 +1402,7 @@
           credentials: "same-origin",
           body: JSON.stringify({ memberId, frozen: nextFrozen })
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(await readErrorMessage(res, "Impossible de changer l'état figé"));
         const json = await res.json();
         if (Array.isArray(json.members)) {
           data.rosters[type] = normalizeRosterMembers(json.members);
@@ -1408,8 +1416,8 @@
             : "🔓 Planning défigé : tu peux le modifier et il sera réinitialisé chaque lundi.",
           true
         );
-      } catch {
-        setStatus(statusId, "❌ Impossible de changer l'état figé sur le serveur.");
+      } catch (err) {
+        setStatus(statusId, `❌ ${err.message || "Impossible de changer l'état figé sur le serveur"}.`);
       }
     }
 
@@ -1420,13 +1428,13 @@
           method: "DELETE",
           credentials: "same-origin"
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(await readErrorMessage(res, "Retrait impossible"));
         const json = await res.json();
         data.rosters[type] = normalizeRosterMembers(json.members || []);
         saveData();
         renderRoster(type);
-      } catch {
-        setStatus(statusId, "❌ Retrait impossible.");
+      } catch (err) {
+        setStatus(statusId, `❌ ${err.message || "Retrait impossible"}.`);
       }
     }
 
@@ -1544,7 +1552,7 @@
             credentials: "same-origin",
             body: JSON.stringify({ pseudo, info })
           });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) throw new Error(await readErrorMessage(res, "Ajout impossible"));
           const json = await res.json();
           data.rosters[type] = normalizeRosterMembers(json.members || []);
           saveData();
@@ -1552,8 +1560,8 @@
           infoInput.value = "";
           renderRoster(type);
           setStatus(statusId, "✅ Pseudo ajouté au planning.", true);
-        } catch {
-          setStatus(statusId, "❌ Impossible d'ajouter ton pseudo (déjà inscrit ou erreur serveur).");
+        } catch (err) {
+          setStatus(statusId, `❌ ${err.message || "Impossible d'ajouter ton pseudo"}.`);
         }
       });
     }
